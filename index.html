@@ -40,12 +40,14 @@ body.lobby #ts{left:50%;bottom:24px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ---- Disposition générale du jeu ---- */
-#game{display:grid;grid-template-columns:92px minmax(0,1fr) 336px;height:100vh;min-height:620px}
+#game{display:grid;grid-template-columns:calc(92px*var(--k,1)) minmax(0,1fr) calc(336px*var(--k,1));height:100vh;min-height:620px}
+@media(min-width:901px){body:not(.lobby){overflow:hidden}#game{width:100%;max-width:100vw;overflow:hidden}#mn{overflow:hidden}}
+#rail,#pn,#bb,.offers,.dice,.banner{zoom:var(--k,1)}
 #rail{position:relative;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:14px}
 #mn{position:relative;display:flex;flex-direction:column;min-width:0}
-#bdw{position:relative;flex:1;min-height:0;display:flex}
-#bd{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:6px}
-#bd svg{width:100%;height:100%;max-height:calc(100vh - 200px)}
+#bdw{position:relative;flex:1;min-height:0}
+#bd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:6px}
+#bd svg{width:100%;height:100%;max-height:100%}
 #bb{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 10px}
 #pn{display:flex;flex-direction:column;gap:6px;padding:8px 8px 8px 0;min-height:0;overflow-y:auto}
 #ov{position:absolute;inset:0;pointer-events:none;z-index:30}
@@ -188,10 +190,12 @@ body.lobby{background:radial-gradient(ellipse at 45% 30%,#2C6E7E,#123540)}
 
 /* ---- Écrans étroits : repli simple (pas prioritaire) ---- */
 @media(max-width:900px){
- #game{grid-template-columns:1fr;height:auto}
+ #game{overflow-x:clip;max-width:100vw}
+ #hand{flex-wrap:wrap!important}
+ #game{grid-template-columns:minmax(0,1fr);height:auto}
  #rail{flex-direction:row;flex-wrap:wrap;justify-content:center;padding:8px}
  .track{height:auto;width:auto;display:flex;gap:4px;margin:0}.track svg.hx,.bforce{position:static}.track .lbl{position:static}
- #bd svg{max-height:70vh}
+ #bdw{flex:none;height:min(110vw,75vh)}
  #bb{flex-direction:column;align-items:stretch}
  #handzone{width:100%}
  #actions{align-items:center}#actions .row{flex-wrap:wrap;justify-content:center}
@@ -240,6 +244,17 @@ body.lobby{background:radial-gradient(ellipse at 45% 30%,#2C6E7E,#123540)}
 .ghost:hover .gl,.ghost:focus .gl{animation:none;opacity:1!important;stroke-opacity:1}
 @keyframes gh{50%{opacity:.35}}
 .ab.can{border-color:#C9A04A;box-shadow:inset 0 0 0 2px #ffdca02e,0 0 0 1px #E9C766,0 0 10px #E9C76699}
+/* ---- Audio en direct ---- */
+#chat .chead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#voicebar{display:flex;gap:4px}
+.vbtn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:14px;border:2px solid var(--dark);background:var(--wood);color:var(--cream);font-family:Cinzel,serif;font-size:11px;font-weight:700;margin:0}
+.vbtn.live{background:linear-gradient(160deg,#3E8F55,#22603A)}
+.vbtn.off{background:linear-gradient(160deg,#9E2B25,#5E1612)}
+.vbtn:disabled{opacity:.7;cursor:default}
+.pl .vm{position:absolute;left:66px;top:8px;width:20px;height:20px;border-radius:50%;background:#2B6E48;border:1.5px solid #2E1C0C;display:flex;align-items:center;justify-content:center}
+.pl .vm.muted{background:#7A6E5A}
+.pl.talk{box-shadow:0 0 0 3px #7FD46A,0 0 14px #7FD46Acc,inset 0 0 18px #78501e40!important}
+.pl.talk .vm{animation:tk .6s ease-in-out infinite alternate}@keyframes tk{to{transform:scale(1.18)}}
 </style>
 <style>
 /* Salon en ligne : même habillage parchemin */
@@ -258,7 +273,7 @@ body.lobby #online-entry{left:auto;right:18px;bottom:18px;width:auto;min-height:
 #online-players{padding-left:23px}#online-players li{padding:4px 0}
 </style>
 </head><body>
-<div id="ts" role="status"></div><main id="game" hidden><nav id="rail" aria-label="Menu et barbares"></nav><div id="mn"><div id="bdw"><div id="bd"></div><div id="ov"></div></div><div id="bb"><div id="handzone"><div id="panel" aria-live="polite"></div><div id="hand" aria-label="Ma besace"></div></div><div id="actions" aria-label="Actions"></div></div></div><aside id="pn" aria-label="Partie"><div class="pbox" id="feed" aria-live="polite" aria-label="Chronique"></div><form id="chat" class="pbox" data-net-free hidden onsubmit="return sendChat(event)"><h3>DISCUSSION</h3><div id="chatlist" aria-live="polite"></div><div id="chatform"><input id="chatinput" maxlength="200" autocomplete="off" placeholder="Écrire aux autres joueurs…" aria-label="Message"><button type="submit">Envoyer</button></div></form><div id="bankrow" aria-label="Banque"></div><div id="players"></div></aside></main><div id="lobby" hidden></div>
+<div id="ts" role="status"></div><main id="game" hidden><nav id="rail" aria-label="Menu et barbares"></nav><div id="mn"><div id="bdw"><div id="bd"></div><div id="ov"></div></div><div id="bb"><div id="handzone"><div id="panel" aria-live="polite"></div><div id="hand" aria-label="Ma besace"></div></div><div id="actions" aria-label="Actions"></div></div></div><aside id="pn" aria-label="Partie"><div class="pbox" id="feed" aria-live="polite" aria-label="Chronique"></div><form id="chat" class="pbox" data-net-free hidden onsubmit="return sendChat(event)"><div class="chead"><h3>DISCUSSION</h3><div id="voicebar"></div></div><div id="chatlist" aria-live="polite"></div><div id="chatform"><input id="chatinput" maxlength="200" autocomplete="off" placeholder="Écrire aux autres joueurs…" aria-label="Message"><button type="submit">Envoyer</button></div></form><div id="bankrow" aria-label="Banque"></div><div id="players"></div></aside></main><div id="lobby" hidden></div>
 <script>
 const S=46,R3=Math.sqrt(3),TN={l:'Bois',b:'Argile',w:'Laine',g:'Blé',o:'Minerai',c:'Tissu',i:'Pièce',p:'Papier'};
 const TC={l:'#078755',b:'#ed6632',w:'#8fcb22',g:'#ffc33b',o:'#adb2b6',c:'#e3b84d',i:'#477bc5',p:'#36966a',d:'#e3dcae'},PC=['#e5383b','#2f80ff','#2fc04a','#ff8a1f'],IC={l:'🌲',b:'🧱',w:'🐑',g:'🌾',o:'⛰️',d:'🌵',c:'🧵',i:'🪙',p:'📜'};
@@ -890,10 +905,10 @@ function draw(){
  }
  $('bd').innerHTML=boardSVG({lv,le,sum,nw,ph,actor,canKnightClick,gh});G.seen=ns;
  // ----- Rail : boutons + piste barbare
- let rail=`<button class="rbtn" type="button" aria-label="Plein écran" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()">${svgI('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button><button class="rbtn" type="button" aria-label="Aide" onclick="toast('Espace : lancer les dés ou finir le tour · R, S, C : route, colonie, ville')">${svgI('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>')}</button>`;
+ let rail=`<button class="rbtn" type="button" data-net-free aria-label="Plein écran" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()">${svgI('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button><button class="rbtn" type="button" data-net-free aria-label="Aide" onclick="toast('Espace : lancer les dés ou finir le tour · R, S, C : route, colonie, ville')">${svgI('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>')}</button>`;
  if(G.ck){let hx='';for(let i=0;i<8;i++){const x=i%2?36:6,y=i*44,last=i===7,cur=i===G.bar;hx+=`<svg class="hx" style="left:${x}px;top:${y}px" width="34" height="38" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2l17 10v20L20 42 3 32V12Z" fill="${last?'#9E2B25':cur?'#E9C766':'#6B4423'}" stroke="#2E1C0C" stroke-width="2.5"/></svg>`}
   const by=G.bar*44+40;
-  rail+=`<div class="track" aria-label="Flotte barbare ${G.bar} sur 7"><span class="lbl">BARBARES</span>${hx}<div class="bforce" style="left:-6px;top:${Math.min(by,316)}px"><span class="disc" style="background:#2E1C0C" title="Force barbare (villes en jeu)">${svgI('<path d="M3 15h18l-3 4H6z"/><path d="M12 15V4M7 13l5-8 5 8"/>','#F4E3BC',18)}<b style="background:#4A3A2A">${cities()}</b></span><span class="disc" style="background:#F1E4C4" title="Défense (chevaliers actifs)">${svgI('<path d="M5 19L19 5M15 5h4v4M19 19L5 5M9 5H5v4"/>','#3A2A18',18)}<b style="background:#9E2B25">${dfn()}</b></span></div></div>`}
+  rail+=`<div class="track" aria-label="Flotte barbare ${G.bar} sur 7"><span class="lbl">BARBARES</span>${hx}<div class="bforce" style="left:-1px;top:${Math.min(by,316)}px"><span class="disc" style="background:#2E1C0C" title="Force barbare (villes en jeu)">${svgI('<path d="M3 15h18l-3 4H6z"/><path d="M12 15V4M7 13l5-8 5 8"/>','#F4E3BC',18)}<b style="background:#4A3A2A">${cities()}</b></span><span class="disc" style="background:#F1E4C4" title="Défense (chevaliers actifs)">${svgI('<path d="M5 19L19 5M15 5h4v4M19 19L5 5M9 5H5v4"/>','#3A2A18',18)}<b style="background:#9E2B25">${dfn()}</b></span></div></div>`}
  $('rail').innerHTML=rail;
  // ----- Superpositions du plateau : dés, offres
  const dieFace=(v,red,cls)=>{const P=PIP[v]||[];return `<svg width="70%" height="70%" viewBox="0 0 24 24" aria-hidden="true">${P.map(([a,b])=>`<circle cx="${12+a*6}" cy="${12+b*6}" r="2.4" fill="${red?'#F6E7C6':'#3A2A18'}"/>`).join('')}</svg>`};
@@ -940,7 +955,7 @@ function draw(){
   const lim=cfg.lim+(G.ck?2*wl(i):0),over=cards>lim;
   const pw=G.ck?`<span class="pw">${q.imp.s>=3?`<i title="Aqueduc : une ressource au choix quand tu ne récoltes rien" style="background:#2B6E48">${svgI('<path d="M3 20V9h18v11M6 20v-6a2 2 0 0 1 4 0v6M14 20v-6a2 2 0 0 1 4 0v6M3 9V6h18v3"/>','#FFF6E0',13)}</i>`:''}${q.imp.t>=3?`<i title="Comptoir : marchandises à 2 contre 1" style="background:#C8921A"><b>2:1</b></i>`:''}${q.imp.p>=3?`<i title="Forteresse : chevaliers puissants autorisés" style="background:#2F5F9E">${svgI('<path d="M7 20V7M12 20V5M17 20V7M5 17h4M10 17h4M15 17h4"/>','#FFF6E0',13)}</i>`:''}</span>`:'';
   return `<div class="pbox pl ${i===G.cur?'act':''}"><div class="who"><small>${esc(q.name)}${q.bot?' · bot':''}</small>${shieldHTML(PC[i],vpv,i===me?44:36)}</div><span class="stat ${over?'over':''}" style="background:${over?'linear-gradient(160deg,#9E2B25,#5E1612)':'linear-gradient(160deg,#5B3A1E,#3B2410)'};border-color:#C9A04A;color:#E9D3A2;font-family:Cinzel,serif;font-weight:800" title="Cartes en main${over?' : au-dessus de la limite ('+lim+'), défausse sur un 7':''}">${over?'!':'?'}<span class="wax" ${over?'style="background:#C0302A;box-shadow:0 0 0 2px #FFD27A"':''}>${cards}</span></span><span class="stat" style="background:${G.ck?'linear-gradient(90deg,#C8921A 0 33%,#2F5F9E 33% 66%,#2B6E48 66%)':'#6B4423'}" title="${G.ck?'Cartes de progrès':'Cartes de développement'}"><span class="wax">${pc}</span></span>${trk}${pw}<div class="side"><span class="ttl2 ${G.lr===i?'own':''}" title="Route la plus longue${G.lr===i?' (détenue : +2 PV)':''}">${svgI(ACT_ICONS.road,G.lr===i?'#FFF6E0':'#3A2A18',15)}${lroad(i)}</span><span class="ttl2 ${!G.ck&&G.la===i?'own':''}" title="${G.ck?'Défense des chevaliers actifs':'Chevaliers joués'+(G.la===i?' (armée la plus puissante : +2 PV)':'')}">${svgI('<path d="M5 19L19 5M19 19L5 5"/>',!G.ck&&G.la===i?'#FFF6E0':'#3A2A18',15)}${G.ck?dfn(i):q.ka}</span>${G.ck&&q.def?`<span class="ttl2 own" title="Défenseur de Catane : ${q.def} PV">${svgI('<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>','#FFF6E0',15)}${q.def}</span>`:''}</div></div>`}).join('')+(ph==='end'?`<button class="wbtn gold" type="button" onclick="G=null;draw()">Nouvelle partie</button>`:'');
- renderChat();
+ renderChat();window.voiceUI?.();
  // ----- Événements visuels
  if(G.ck&&G.raidAnimation&&Date.now()-G.raidAnimation<1700){const raid=document.createElement('div');raid.className='barbarian-raid';raid.innerHTML='<div class="raid-ship">⛵</div><div class="raid-message">ATTAQUE DES BARBARES</div>';document.body.appendChild(raid);setTimeout(()=>raid.remove(),1800);G.raidAnimation=0}
  if(G.banner&&G.banner.t!==UI.bannerT&&Date.now()-G.banner.t<4000){UI.bannerT=G.banner.t;const b=document.createElement('div');b.className='banner';b.setAttribute('role','status');b.innerHTML=`<b>${esc(G.banner.txt)}</b>${G.banner.pv?`<b class="pv">${esc(G.banner.pv)}</b>`:''}`;$('mn').appendChild(b);setTimeout(()=>b.remove(),4600);
@@ -1020,6 +1035,26 @@ function fly(L){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   for(let j=0;j<(f.c||1);j++){const d=document.createElement('div');d.className='fc';d.innerHTML=svgI(glyph,'#FFF8E6',16);d.style.background=bg;document.body.appendChild(d);
    const x1=b.left+20,y1=b.top+b.height/2-19;
    d.animate([{transform:`translate(${x0}px,${y0}px) scale(.4)`,opacity:0},{transform:`translate(${x0}px,${y0-28}px) scale(1.1)`,opacity:1,offset:.25},{transform:`translate(${x1}px,${y1}px) scale(.7)`,opacity:.9}],{duration:1000,delay:(f.dl||0)+n++*110,easing:'cubic-bezier(.5,0,.3,1)',fill:'both'}).onfinish=()=>d.remove()}})}
+
+// ---------- Audio en direct : barre de boutons et indicateurs sur les joueurs ----------
+const MIC=on=>on?'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>':'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8M4 4l16 16"/>';
+const HEAD='<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>';
+window.voiceUI=function(){
+ const v=window.__voice,b=$('voicebar');if(!b||!G)return;
+ if(!v||!window.__net2d?.active){b.innerHTML='';return}
+ const n=Object.keys(v.members||{}).length;
+ const html=v.on?`<button type="button" class="vbtn ${v.stream?(v.muted?'off':'live'):''}" onclick="__voice.mute()" ${v.stream?'':'disabled'} title="${v.stream?(v.muted?'Réactiver le micro':'Couper le micro'):'Pas de micro : écoute seule'}">${svgI(v.stream?MIC(!v.muted):HEAD,'#F4E3BC',15)}<span>${!v.stream?'Écoute':v.muted?'Coupé':'Micro'}</span></button><button type="button" class="vbtn" onclick="__voice.leave()" title="Quitter l’audio">${svgI('<path d="M3 15c5-5 13-5 18 0l-3 3-3-2v-3a10 10 0 0 0-6 0v3l-3 2z"/>','#F4E3BC',15)}</button>`
+  :`<button type="button" class="vbtn join" onclick="__voice.join()" title="Parler avec les autres joueurs (micro)">${svgI(MIC(true),'#F4E3BC',15)}<span>Audio${n?` · ${n}`:''}</span></button>`;
+ if(b.dataset.h!==html){b.dataset.h=html;b.innerHTML=html}
+ document.querySelectorAll('#players .pl').forEach((row,i)=>{const m=v.members?.[i];
+  let tag=row.querySelector('.vm');if(m&&!tag){tag=document.createElement('span');tag.className='vm';row.appendChild(tag)}else if(!m&&tag){tag.remove();tag=null}
+  if(tag){const muted=!!m.muted||!!m.listen;tag.title=m.listen?'Écoute seulement':muted?'Micro coupé':'Dans l’audio';tag.innerHTML=svgI(m.listen?HEAD:MIC(!muted),'#FFF6E0',12);tag.classList.toggle('muted',muted)}
+  row.classList.toggle('talk',!!(m&&v.on&&v.speaking[String(i)]))});
+};
+
+// ---------- Mise à l'échelle : sur un grand écran, l'interface grandit avec la fenêtre (jamais en dessous de 100 %) ----------
+function fitUI(){const w=innerWidth,h=innerHeight,k=w<=900?1:Math.min(1.6,Math.max(1,Math.min(w/1440,h/860)));document.documentElement.style.setProperty('--k',k.toFixed(3))}
+addEventListener('resize',fitUI);fitUI();
 
 // Étape 2 : transition pure du placement initial, adaptée au schéma réel V/E/G.
 // Aucun DOM, aucune écriture Firebase et aucune mutation de l'état reçu.
@@ -1159,7 +1194,7 @@ draw();
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,signInAnonymously,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {getDatabase,ref,get,set,runTransaction,onValue} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+import {getDatabase,ref,get,set,runTransaction,onValue,onDisconnect} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 const config={apiKey:'AIzaSyDYUxcFo6f544wRCV2Z8rXReLVFxc4UESo',authDomain:'catan-4b4f8.firebaseapp.com',databaseURL:'https://catan-4b4f8-default-rtdb.europe-west1.firebasedatabase.app',projectId:'catan-4b4f8',appId:'1:132116093646:web:4b332a0df7c53592f10e9f'};
 const app=initializeApp(config),auth=getAuth(app),db=getDatabase(app);
 const net=window.__net2d;
@@ -1188,7 +1223,7 @@ function watchGame(c){if(gameUnsub)gameUnsub();if(repliesUnsub)repliesUnsub();ga
   const G2=g.snapshot?.G;
   updateGameNote('Plateau partagé · '+(G2?.phase==='setup'?'Placement initial':G2?.phase==='end'?'Partie terminée':'Tour de '+(G2?.P?.[G2.cur]?.name||'?')));
  },e=>status('Lecture du plateau refusée : '+e.message));
- watchChat(c);
+ watchChat(c);watchVoice(c);
  repliesUnsub=onValue(ref(db,'rooms/'+c+'/replies'),snap=>{net.replies=snap.val()||{};if(typeof G!=='undefined'&&G&&!net.remote)draw()},()=>{});
 }
 function showRoom(c){room=c;net.slot=slot;el('online-room').hidden=false;el('online-join').hidden=true;el('online-room-code').textContent=c;history.replaceState(null,'',location.pathname+location.search+'#salon='+c);if(unsub)unsub();
@@ -1263,8 +1298,98 @@ async function join(c,create=false){try{status('Connexion…');uid=(await login(
 el('online-create').onclick=()=>join(code(),true);
 el('online-join-btn').onclick=()=>{const c=el('online-code').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{8}$/.test(c))return status('Code invalide (8 caractères).');join(c)};
 el('online-copy').onclick=async()=>{const link=location.origin+location.pathname+'#salon='+room;try{await navigator.clipboard.writeText(link);status('Lien copié : envoie-le à tes amis.')}catch{status('Lien à copier : '+link)}};
-el('online-leave').onclick=async()=>{if(net.active&&!confirmLeave())return;try{if(room&&slot>=0&&uid&&!net.active){const r=ref(db,'rooms/'+room+'/slots/'+slot);await runTransaction(r,v=>v?.uid===uid?null:undefined,{applyLocally:false})}}catch(e){status(e.message)}if(unsub)unsub();if(gameUnsub)gameUnsub();if(repliesUnsub)repliesUnsub();if(chatUnsub)chatUnsub();unsub=gameUnsub=repliesUnsub=chatUnsub=null;net.chat=[];net.active=false;net.slot=-1;room='';slot=-1;firstLoad=true;el('online-room').hidden=true;el('online-join').hidden=false;history.replaceState(null,'',location.pathname+location.search);document.title='Colons';status('Salon quitté.')};
+el('online-leave').onclick=async()=>{if(net.active&&!confirmLeave())return;await voice.leave();if(voice.unsub){voice.unsub();voice.unsub=null}voice.members={};try{if(room&&slot>=0&&uid&&!net.active){const r=ref(db,'rooms/'+room+'/slots/'+slot);await runTransaction(r,v=>v?.uid===uid?null:undefined,{applyLocally:false})}}catch(e){status(e.message)}if(unsub)unsub();if(gameUnsub)gameUnsub();if(repliesUnsub)repliesUnsub();if(chatUnsub)chatUnsub();unsub=gameUnsub=repliesUnsub=chatUnsub=null;net.chat=[];net.active=false;net.slot=-1;room='';slot=-1;firstLoad=true;el('online-room').hidden=true;el('online-join').hidden=false;history.replaceState(null,'',location.pathname+location.search);document.title='Colons';status('Salon quitté.')};
 function confirmLeave(){const b=el('online-leave');if(b.dataset.armed){delete b.dataset.armed;b.textContent='Quitter le salon';return true}b.dataset.armed='1';b.textContent='Confirmer : quitter la partie ?';setTimeout(()=>{delete b.dataset.armed;b.textContent='Quitter le salon'},4000);return false}
+// ---------- Audio en direct : WebRTC de navigateur à navigateur, Firebase ne sert qu'à se trouver ----------
+// rooms/<code>/voice/<place>      : présence {sid, muted, listen, at}
+// rooms/<code>/rtc/<dest>/<expé>  : boîte aux lettres {sid, tsid, at, sdp, ice/<clé>/{c}}
+const voice={on:false,muted:false,sid:'',stream:null,peers:{},members:{},speaking:{},meters:{},ctx:null,unsub:null,inboxUnsub:null,lastInbox:null,listenOnly:false};
+window.__voice=voice;
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+const vkey=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const vref=p=>ref(db,'rooms/'+room+'/'+p);
+const vlog=(...a)=>console.warn('[Colons audio]',...a);
+let inboxChain=Promise.resolve();
+function meter(id,stream){try{voice.ctx=voice.ctx||new (window.AudioContext||window.webkitAudioContext)();if(voice.ctx.state==='suspended')voice.ctx.resume();const an=voice.ctx.createAnalyser();an.fftSize=512;voice.ctx.createMediaStreamSource(stream).connect(an);voice.meters[id]={an,buf:new Uint8Array(an.fftSize)}}catch(e){vlog('mesure du volume impossible',e)}}
+setInterval(()=>{if(!voice.on)return;let changed=false;
+ for(const [id,m] of Object.entries(voice.meters)){m.an.getByteTimeDomainData(m.buf);let s=0;for(const v of m.buf){const d=v-128;s+=d*d}
+  const loud=Math.sqrt(s/m.buf.length)>4&&!(id===String(slot)&&voice.muted)&&!(voice.members[id]?.muted);
+  if(loud)m.last=Date.now();const talk=!!m.last&&Date.now()-m.last<600;
+  if(!!voice.speaking[id]!==talk){voice.speaking[id]=talk;changed=true}}
+ if(changed)window.voiceUI?.()},150);
+function closePeer(s){const p=voice.peers[s];if(!p)return;try{p.pc.close()}catch{}p.audio?.remove();delete voice.peers[s];delete voice.meters[String(s)];delete voice.speaking[String(s)]}
+function peerFor(s,remoteSid,offerer){
+ let p=voice.peers[s];if(p&&p.remoteSid===remoteSid)return p;if(p)closePeer(s);
+ const pc=new RTCPeerConnection(ICE);
+ p=voice.peers[s]={pc,remoteSid,offerer,applied:new Set(),pending:[],audio:null,remoteSet:false,sent:false,answered:false,state:'new'};
+ // On vide d'abord notre boîte chez l'autre : les candidats arrivent après, dans l'ordre.
+ p.ready=set(vref('rtc/'+s+'/'+slot),{sid:voice.sid,tsid:remoteSid,at:Date.now()}).catch(vlog);
+ pc.onicecandidate=e=>{if(e.candidate)p.ready.then(()=>set(vref('rtc/'+s+'/'+slot+'/ice/'+vkey()),{c:JSON.stringify(e.candidate)})).catch(vlog)};
+ pc.ontrack=e=>{let a=p.audio;if(!a){a=p.audio=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');a.dataset.voice=s;document.body.appendChild(a)}
+  const st=e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]);a.srcObject=st;a.play?.().catch(()=>{});meter(String(s),st)};
+ pc.onconnectionstatechange=()=>{p.state=pc.connectionState;window.voiceUI?.()};
+ return p;
+}
+function flushIce(p){while(p.pending.length)p.pc.addIceCandidate(p.pending.shift()).catch(()=>{})}
+async function sendOffer(s,remoteSid){
+ const p=peerFor(s,remoteSid,true);if(p.sent)return;p.sent=true;
+ const tk=voice.stream?.getAudioTracks()[0];
+ p.pc.addTransceiver(tk||'audio',{direction:tk?'sendrecv':'recvonly',streams:tk?[voice.stream]:[]});
+ const o=await p.pc.createOffer();await p.pc.setLocalDescription(o);await p.ready;
+ await set(vref('rtc/'+s+'/'+slot+'/sdp'),{type:o.type,sdp:o.sdp});
+}
+async function onInbox(d){
+ if(!voice.on||!d)return;
+ for(const [fs,m] of Object.entries(d)){
+  const s=+fs;if(!m||s===slot||m.tsid!==voice.sid)continue;
+  const mem=voice.members[fs];if(!mem||mem.sid!==m.sid)continue;
+  let p=voice.peers[s];
+  if(m.sdp&&m.sdp.type==='offer'&&slot>s&&!(p&&p.remoteSid===m.sid&&p.answered)){
+   p=peerFor(s,m.sid,false);p.answered=true;
+   await p.pc.setRemoteDescription(m.sdp);
+   const tr=p.pc.getTransceivers()[0],tk=voice.stream?.getAudioTracks()[0];
+   if(tr){if(tk){await tr.sender.replaceTrack(tk);tr.direction='sendrecv'}else tr.direction='recvonly'}
+   const a=await p.pc.createAnswer();await p.pc.setLocalDescription(a);await p.ready;
+   await set(vref('rtc/'+s+'/'+slot+'/sdp'),{type:a.type,sdp:a.sdp});p.remoteSet=true;
+  }
+  if(m.sdp&&m.sdp.type==='answer'&&p&&p.offerer&&p.remoteSid===m.sid&&!p.remoteSet&&p.pc.signalingState==='have-local-offer'){await p.pc.setRemoteDescription(m.sdp);p.remoteSet=true}
+  if(p&&p.remoteSid===m.sid&&m.ice)for(const [k,c] of Object.entries(m.ice)){if(!c||p.applied.has(k))continue;p.applied.add(k);try{p.pending.push(JSON.parse(c.c))}catch{}}
+  if(p&&p.remoteSet)flushIce(p);
+ }
+}
+function runInbox(){const d=voice.lastInbox;inboxChain=inboxChain.then(()=>onInbox(d)).catch(vlog)}
+function syncPeers(){
+ if(!voice.on)return;const m=voice.members;
+ for(const s of Object.keys(voice.peers)){const mm=m[s];if(!mm||mm.sid!==voice.peers[s].remoteSid)closePeer(s)}
+ for(const [s,v] of Object.entries(m)){if(!v||+s===slot)continue;if(slot<+s)sendOffer(+s,v.sid).catch(vlog)}
+ runInbox();
+}
+// La présence des autres est suivie dès qu'on est dans un salon, même sans avoir rejoint l'audio.
+function watchVoice(c){if(voice.unsub)voice.unsub();voice.unsub=onValue(ref(db,'rooms/'+c+'/voice'),snap=>{const d=snap.val()||{};voice.members=Object.fromEntries(Object.entries(d).filter(([,v])=>v));syncPeers();window.voiceUI?.()},()=>{})}
+voice.join=async()=>{
+ if(voice.on||!room||slot<0)return;
+ if(!window.RTCPeerConnection){toast?.('Ton navigateur ne gère pas l’audio en direct.');return}
+ voice.sid=vkey();
+ try{voice.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});voice.listenOnly=false;meter(String(slot),voice.stream)}
+ catch(e){voice.stream=null;voice.listenOnly=true;if(typeof toast==='function')toast('Micro indisponible ou refusé : tu écoutes seulement.')}
+ voice.ctx?.resume?.();
+ voice.on=true;voice.muted=false;
+ try{
+  for(const s of [0,1,2,3])if(s!==slot){await set(vref('rtc/'+s+'/'+slot),null);onDisconnect(vref('rtc/'+s+'/'+slot)).remove()}
+  onDisconnect(vref('voice/'+slot)).remove();
+  await set(vref('voice/'+slot),{sid:voice.sid,muted:false,listen:voice.listenOnly,at:Date.now()});
+ }catch(e){vlog(e);voice.leave();if(typeof toast==='function')toast('Audio refusé par le serveur : as-tu publié les nouvelles règles Firebase ?');return}
+ voice.inboxUnsub=onValue(vref('rtc/'+slot),snap=>{voice.lastInbox=snap.val();runInbox()},()=>{});
+ syncPeers();window.voiceUI?.();
+};
+voice.leave=async()=>{
+ if(!voice.on)return;voice.on=false;voice.inboxUnsub?.();voice.inboxUnsub=null;voice.lastInbox=null;
+ Object.keys(voice.peers).forEach(closePeer);voice.stream?.getTracks().forEach(t=>t.stop());voice.stream=null;voice.meters={};voice.speaking={};
+ try{await set(vref('voice/'+slot),null);for(const s of [0,1,2,3])if(s!==slot)await set(vref('rtc/'+s+'/'+slot),null)}catch(e){}
+ window.voiceUI?.();
+};
+voice.mute=()=>{if(!voice.stream)return;voice.muted=!voice.muted;voice.stream.getAudioTracks().forEach(t=>t.enabled=!voice.muted);set(vref('voice/'+slot+'/muted'),voice.muted).catch(()=>{});window.voiceUI?.()};
+
 window.onlineOpen=()=>el('online-overlay').classList.add('open');window.onlineClose=()=>el('online-overlay').classList.remove('open');
 el('online-name').value=localStorage.getItem('colons-name')||'';
 onAuthStateChanged(auth,u=>{if(u)uid=u.uid});
