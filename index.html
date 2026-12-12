@@ -1047,6 +1047,7 @@ window.voiceUI=function(){
  if(!v||!window.__net2d?.active){b.innerHTML='';return}
  const n=Object.keys(v.members||{}).length;
  const html=v.on?`<button type="button" class="vbtn ${v.stream?(v.muted?'off':'live'):''}" onclick="__voice.mute()" ${v.stream?'':'disabled'} title="${v.stream?(v.muted?'Réactiver le micro':'Couper le micro'):'Pas de micro : écoute seule'}">${svgI(v.stream?MIC(!v.muted):HEAD,'#F4E3BC',15)}<span>${!v.stream?'Écoute':v.muted?'Coupé':'Micro'}</span></button>${(()=>{const ps=Object.values(v.peers||{}),others=Object.keys(v.members||{}).filter(k=>+k!==window.__net2d.slot).length;if(!others)return '<span class="vst" title="Personne d’autre dans l’audio">seul</span>';const ok=ps.filter(p=>p.state==='connected').length,bad=ps.some(p=>p.state==='failed');return `<span class="vst ${bad?'bad':ok===others?'ok':''}" title="${bad?'Connexion directe impossible avec au moins un joueur (réseau trop fermé)':ok===others?'Connecté à tous les joueurs de l’audio':'Connexion en cours…'}">${bad?'échec':ok+'/'+others}</span>`})()}<button type="button" class="vbtn" onclick="__voice.leave()" title="Quitter l’audio">${svgI('<path d="M3 15c5-5 13-5 18 0l-3 3-3-2v-3a10 10 0 0 0-6 0v3l-3 2z"/>','#F4E3BC',15)}</button>`
+  :v.waiting?`<span class="vst" title="En attente de l’autorisation du micro (icône à gauche de l’adresse)">micro ?</span>`
   :`<button type="button" class="vbtn join" onclick="__voice.join()" title="Parler avec les autres joueurs (micro)">${svgI(MIC(true),'#F4E3BC',15)}<span>Audio${n?` · ${n}`:''}</span></button>`;
  if(b.dataset.h!==html){b.dataset.h=html;b.innerHTML=html}
  document.querySelectorAll('#players .pl').forEach((row,i)=>{const m=v.members?.[i];
@@ -1382,8 +1383,12 @@ voice.join=async()=>{
  if(voice.on||!room||slot<0)return;
  if(!window.RTCPeerConnection){toast?.('Ton navigateur ne gère pas l’audio en direct.');return}
  voice.sid=vkey();
- try{voice.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});voice.listenOnly=false;meter(String(slot),voice.stream)}
- catch(e){voice.stream=null;voice.listenOnly=true;if(typeof toast==='function')toast('Micro indisponible ou refusé : tu écoutes seulement.')}
+ // Firefox peut mettre la demande de micro en attente sans l'afficher : on explique, et on n'attend pas indéfiniment.
+ const hint=setTimeout(()=>{if(typeof toast==='function')toast('Autorise le micro : clique sur l’icône micro ou cadenas à gauche de l’adresse.')},1500);
+ voice.waiting=true;window.voiceUI?.();
+ try{voice.stream=await Promise.race([navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}),new Promise((_,no)=>setTimeout(()=>no(Error('pas de réponse pour le micro après 30 s')),30000))]);voice.listenOnly=false;meter(String(slot),voice.stream)}
+ catch(e){vlog('micro :',e.name||'',e.message);voice.stream=null;voice.listenOnly=true;if(typeof toast==='function')toast(e.name==='NotAllowedError'?'Micro refusé par le navigateur : tu écoutes seulement. Autorise-le à gauche de l’adresse puis recommence.':e.name==='NotFoundError'?'Aucun micro trouvé : tu écoutes seulement.':e.name==='NotReadableError'?'Micro occupé ou bloqué par le système (réglages de confidentialité) : tu écoutes seulement.':'Micro sans réponse : tu écoutes seulement. Vérifie l’autorisation du micro à gauche de l’adresse.')}
+ finally{clearTimeout(hint);voice.waiting=false}
  voice.on=true;voice.muted=false;
  try{
   for(const s of [0,1,2,3])if(s!==slot){await set(vref('rtc/'+s+'/'+slot),null);onDisconnect(vref('rtc/'+s+'/'+slot)).remove()}
