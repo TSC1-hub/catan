@@ -309,7 +309,7 @@ function playD(i){if(G.phase!=='main'&&G.phase!=='roll')return;const p=G.P[G.cur
  win();draw()}
 function pickY(k){if(!G.yp||!['l','b','w','g','o'].includes(k))return;const p=G.P[G.cur];if(19-G.P.reduce((a,q)=>a+q.r[k],0)<1)return;p.r[k]++;G.yp--;draw()}
 function pickM(k){if(!G.mp||!['l','b','w','g','o'].includes(k))return;const p=G.P[G.cur];let n=0;G.P.forEach(q=>{if(q!==p){n+=q.r[k];q.r[k]=0}});p.r[k]+=n;G.mp=0;log(p.name+' prend '+n+' '+TN[k]+' (Monopole).');draw()}
-function start(n,ck){KEYS=ck?['l','b','w','g','o','c','i','p']:['l','b','w','g','o'];build();ports();const seq=[];for(let i=0;i<n;i++)seq.push(i);for(let i=n-1;i>=0;i--)seq.push(i);
+function start(n,ck){KEYS=ck?['l','b','w','g','o','c','i','p']:['l','b','w','g','o'];build();ports();const first=Math.random()*n|0,ord=Array.from({length:n},(_,i)=>(first+i)%n),seq=[...ord,...ord.slice().reverse()];
  pendingTrade=null;tradeQueue=[];tradeReset();G={ck,turn:0,turnStart:Date.now(),offer:null,bar:0,atk:0,met:{},bag:[],n,seq,si:0,cur:0,phase:'setup',step:'settle',mode:null,rob:H.findIndex(h=>h.t=='d'),roll:null,redDie:null,eventDie:null,raidAnimation:0,log:['Pose ta première colonie.'],tg:null,fx:[],seen:null,tr:0,lr:null,la:null,free:0,yp:0,mp:0,dpl:0,dvo:0,deck:shuf([].concat(Array(14).fill('kn'),Array(5).fill('vp'),Array(2).fill('rb'),Array(2).fill('yp'),Array(2).fill('mo'))),
   P:Array.from({length:n},(_,i)=>({name:'Joueur '+(i+1),r:Object.fromEntries(KEYS.map(k=>[k,0])),imp:{t:0,p:0,s:0},bonus:0,def:0,hand:[],dv:[],ka:0}))};G.cur=seq[0];draw()}
 const tot=p=>KEYS.reduce((a,k)=>a+p.r[k],0),log=m=>{G.log.unshift(m);G.log.length=Math.min(G.log.length,6)};
@@ -327,7 +327,7 @@ function vc(k){if(window.__net2d?.active&&G?.phase==='setup'){window.__net2d.set
  uLR();win();draw()}
 function ec(k){if(window.__net2d?.active&&G?.phase==='setup'){window.__net2d.setupAction('POSER_ROUTE',k);return}const e=E.get(k),p=G.P[G.cur];
  if(G.phase=='setup'&&G.step=='road'&&canR(e,G.cur)){e.o=G.cur;G.si++;
-  if(G.si>=G.seq.length){G.phase='roll';G.cur=0;log('À toi de lancer les dés, '+G.P[0].name+'.')}else{G.cur=G.seq[G.si];G.step='settle'}}
+  if(G.si>=G.seq.length){G.phase='roll';G.cur=G.seq[0];log('À toi de lancer les dés, '+G.P[G.cur].name+'.')}else{G.cur=G.seq[G.si];G.step='settle'}}
  else if((G.phase=='main'||(G.phase=='roll'&&G.free>0))&&G.mode=='road'&&canR(e,G.cur)&&[...E.values()].filter(x=>x.o===G.cur).length<15&&(G.free||aff(p,COST.road))){if(G.free){G.free--;G.mode=G.free?'road':null}else{pay(p,COST.road);G.mode=null}e.o=G.cur;log(p.name+' construit une route.');capFree()}
  uLR();win();draw()}
 function win(){if(G.phase!=='setup'&&G.phase!=='end'&&vp(G.cur)>=cfg.vp){G.phase='end';log(G.P[G.cur].name+' remporte la partie !');bannerShow(G.P[G.cur].name+' remporte la partie','',G.cur)}}
@@ -483,7 +483,7 @@ const cfg={ck:0,vp:10,lim:7,bal:1,fr:0,map:'off',pl:[{name:'Joueur 1',bot:0}]};
 const bl=i=>H[i].ks.some(k=>{const o=V.get(k).o;return o>=0&&o!==G.cur&&vp(o,1)<=2}),frB=i=>cfg.fr&&bl(i)&&H.some((_,j)=>j!==G.rob&&j!==i&&!bl(j));
 function addP(b){const n=cfg.pl.length;if(n>=4)return;cfg.pl.push({name:b?'Bot '+(cfg.pl.filter(x=>x.bot).length+1):'Joueur '+(n+1),bot:b});draw()}
 function cf(k,v){cfg[k]=v;if(k=='ck')cfg.vp=v?13:10;draw()}
-function startGame(){selectedProgress=null;UI.lastHuman=null;UI.panel=null;UI.target=null;UI.queue=[];UI.dev=null;UI.knight=null;UI.imp=false;if(cfg.pl.length<2)return;start(cfg.pl.length,cfg.ck);G.bag=[];if(G.ck)ckInitDecks();G.P.forEach((p,i)=>{p.name=cfg.pl[i].name.trim()||'Joueur '+(i+1);p.bot=cfg.pl[i].bot});draw()}
+function startGame(){selectedProgress=null;UI.lastHuman=null;UI.panel=null;UI.target=null;UI.queue=[];UI.dev=null;UI.knight=null;UI.imp=false;if(cfg.pl.length<2)return;start(cfg.pl.length,cfg.ck);G.bag=[];if(G.ck)ckInitDecks();G.P.forEach((p,i)=>{p.name=cfg.pl[i].name.trim()||'Joueur '+(i+1);p.bot=cfg.pl[i].bot});G.log=[];log('Le sort désigne '+G.P[G.cur].name+' pour commencer : pose ta première colonie.');draw()}
 function lobby(){document.body.classList.add('lobby');$('game').hidden=true;const box=$('lobby');box.hidden=false;const n=cfg.pl.length;
  const tile=(on,fn,ic,l,t)=>`<button type="button" class="tile ${on?'on':''}" aria-pressed="${!!on}" title="${t}" onclick="${fn}"><b>${ic}</b>${l}</button>`;
  const slot=i=>{const q=cfg.pl[i];return q?`<div class="sl">${shieldHTML(PC[i],'',22)}<input value="${esc(q.name)}" maxlength="14" aria-label="Nom du joueur ${i+1}" onchange="cfg.pl[${i}].name=this.value">${q.bot?'<small>bot</small>':''}<span class="rd">PRÊT</span>${i?`<button type="button" class="x" aria-label="Retirer ce joueur" onclick="cfg.pl.splice(${i},1);draw()">✕</button>`:''}</div>`:`<div class="sl em"><button type="button" class="gb" onclick="addP(1)">Ajouter un bot</button><button type="button" class="gb" onclick="addP(0)">Ajouter un joueur</button></div>`};
@@ -1040,7 +1040,7 @@ function transitionPlacement(state,action){
   const e=s.E.find(([key])=>key===action.cle)?.[1];
   if(!e||e.o>=0||(e.a!==g.last&&e.b!==g.last))throw Error('Emplacement de route interdit');
   e.o=g.cur;g.si++;
-  if(g.si>=g.seq.length){g.phase='roll';g.cur=0;g.step=null}
+  if(g.si>=g.seq.length){g.phase='roll';g.cur=g.seq[0];g.step=null}
   else{g.cur=g.seq[g.si];g.step='settle'}
   return s;
  }
@@ -1070,7 +1070,7 @@ window.__net2d={active:false,slot:-1,remote:false,onDraw:null,onAction:null,writ
      if(available>0){G.P[this.slot].r[t]++;G.fx.push({i,o:this.slot,t,c:1,dl:350})}
     }});
     log(player.name+(v.c?' pose une ville':' pose une colonie')+', puis une route.');
-   }else if(G.phase==='roll')log('À toi de lancer les dés, '+G.P[0].name+'.');
+   }else if(G.phase==='roll')log('À toi de lancer les dés, '+G.P[G.cur].name+'.');
    uLR();win();this.writePending=true;draw();
    this.lastSignature=this.signature();if(this.onAction)this.onAction();
   }catch(err){console.warn('[Catan réseau] Placement refusé',err);if(window.__net2d.onError)window.__net2d.onError(err.message)}
@@ -1208,16 +1208,9 @@ async function flushGame(){
  try{
   if(!payload?.G)throw Error('Plateau local indisponible');
   if(base<0)throw Error('Plateau pas encore synchronisé');
-  let reason='';
-  // Transaction atomique : on n'écrit que si personne n'a joué entre-temps et si c'était bien notre tour.
-  const res=await runTransaction(r,cur=>{
-   if(cur===null)return null;
-   if(cur.revision!==base){reason='Plateau modifié entre-temps (révision '+cur.revision+')';return}
-   const actor=net.actorOf(cur.snapshot?.G);
-   if(actor!==slot){reason='Ce n’est plus ton tour';return}
-   return {revision:base+1,turnSlot:net.actorOf(payload.G),writer:String(slot),snapshot:payload};
-  },{applyLocally:false});
-  if(!res.committed||!res.snapshot.exists())throw Error(reason||'Écriture refusée');
+  // Écriture simple (pas de transaction : leurs empreintes échouent sur un gros plateau).
+  // Les règles refusent l'écriture si quelqu'un a joué entre-temps (révision) ou si ce n'est pas notre main.
+  await set(r,{revision:base+1,turnSlot:net.actorOf(payload.G),writer:String(slot),snapshot:payload});
   gameRevision=base+1;net.baseActor=net.actorOf(payload.G);net.lastSignature=net.signature();
   lastActor=net.baseActor;
   const actorName=payload.G.P?.[net.baseActor]?.name||'?';
@@ -1253,7 +1246,7 @@ el('online-start').onclick=async()=>{if(slot!==0||!room)return;
   if(entries.length<2||entries.length>4)throw Error('Il faut 2 à 4 joueurs.');
   if(entries.some(([i],n)=>Number(i)!==n))throw Error('Les joueurs doivent occuper les places 1 à '+entries.length+' : demande au dernier arrivé de quitter puis revenir.');
   const snapshot=net.begin(entries.map(([,p])=>p.name),{ck:el('online-ck').checked,vp:el('online-vp').value,lim:el('online-lim').value,bal:el('online-bal').checked,fr:el('online-fr').checked,map:el('online-map').value});
-  await set(ref(db,'rooms/'+room+'/game'),{revision:0,turnSlot:0,writer:'0',snapshot});
+  await set(ref(db,'rooms/'+room+'/game'),{revision:0,turnSlot:net.actorOf(snapshot.G),writer:'0',snapshot});
   net.active=true;net.slot=slot;watchGame(room);
   gameRevision=0;syncGame(snapshot);
   status('Partie lancée.');
