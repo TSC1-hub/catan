@@ -312,7 +312,14 @@ function spiralTokens(){
  for(let t=0;t<40;t++){const bad=H.find(a=>hot(a)&&H.some(b=>near(a,b)&&hot(b)));if(!bad)break;
   const safe=H.filter(c=>c.n&&!hot(c)&&!H.some(b=>near(c,b)&&hot(b)&&b!==bad));if(!safe.length)break;const c=safe[Math.random()*safe.length|0];[bad.n,c.n]=[c.n,bad.n]}
 }
-function ports(){const ce=[...E.values()].filter(e=>V.get(e.a).hs.filter(h=>V.get(e.b).hs.includes(h)).length==1).map(e=>{const A=V.get(e.a),B=V.get(e.b),x=(A.x+B.x)/2,y=(A.y+B.y)/2;return{a:e.a,b:e.b,x,y,g:Math.atan2(y,x)}}).sort((p,q)=>p.g-q.g),t=shuf(['3','3','3','3','l','b','w','g','o']);PT=t.map((k,i)=>{const e=ce[Math.floor(i*ce.length/9)],d=Math.hypot(e.x,e.y);return{...e,t:k,px:e.x+e.x/d*34,py:e.y+e.y/d*34}})}
+// Emplacements des 9 ports sur le cadre officiel : tuile côtière (centre, en unités de S) et direction de la mer.
+const PORT_SPOTS=[[2*R3,0,'E'],[1.5*R3,1.5,'SE'],[0,3,'SE'],[-R3,3,'SW'],[-1.5*R3,1.5,'W'],[-1.5*R3,-1.5,'W'],[-R3,-3,'NW'],[0,-3,'NE'],[1.5*R3,-1.5,'NE']];
+const SEA_DIR={E:[R3,0],W:[-R3,0],NE:[R3/2,-1.5],NW:[-R3/2,-1.5],SE:[R3/2,1.5],SW:[-R3/2,1.5]};
+function ports(){const t=shuf(['3','3','3','3','l','b','w','g','o']);
+ PT=PORT_SPOTS.map(([lx,ly,dir],i)=>{const h=H.find(h=>Math.hypot(h.cx-lx*S,h.cy-ly*S)<2),[dx,dy]=SEA_DIR[dir],px=(lx+dx)*S,py=(ly+dy)*S;
+  const [a,b]=h.ks.slice().sort((p,q)=>{const P=V.get(p),Q=V.get(q);return Math.hypot(P.x-px,P.y-py)-Math.hypot(Q.x-px,Q.y-py)}).slice(0,2);
+  const A=V.get(a),B=V.get(b),x=(A.x+B.x)/2,y=(A.y+B.y)/2,d=Math.hypot(px-x,py-y);
+  return{a,b,x,y,g:Math.atan2(y,x),t:t[i],px:x+(px-x)/d*34,py:y+(py-y)/d*34}})}
 function freeOK(){return G.free>0&&(G.phase==='main'||G.phase==='roll')}
 function capFree(){if(!G.free)return;const built=[...E.values()].filter(x=>x.o===G.cur).length,legal=[...E.values()].filter(e=>canR(e,G.cur)).length;G.free=Math.max(0,Math.min(G.free,15-built,legal));if(!G.free&&G.mode==='road')G.mode=null}
 function lroad(o){let best=0;const dfs=(k,used,n)=>{best=Math.max(best,n);V.get(k).es.forEach(ek=>{const e=E.get(ek);if(e.o!==o||used.has(ek))return;const nk=e.a===k?e.b:e.a,w=V.get(nk);used.add(ek);if((w.o>=0&&w.o!==o)||(w.kn&&w.kn.o!==o))best=Math.max(best,n+1);else dfs(nk,used,n+1);used.delete(ek)})};V.forEach((v,k)=>dfs(k,new Set,0));return best}
@@ -773,10 +780,6 @@ function boardSVG(o){
  s+=H.map(h=>`<polygon points="${h.pts}" fill="#CFE7E6" fill-opacity=".3" stroke="#CFE7E6" stroke-opacity=".3" stroke-width="48" stroke-linejoin="round"/>`).join('');
  s+=H.map(h=>`<polygon points="${h.pts}" fill="#E6D09A" stroke="#E6D09A" stroke-width="32" stroke-linejoin="round"/>`).join('');
  s+=H.map(h=>`<polygon points="${h.pts}" fill="#C9AC6A" stroke="#C9AC6A" stroke-width="15" stroke-linejoin="round"/>`).join('');
- // Ports : passerelles vers les deux intersections + bateau
- s+=PT.map(x=>{const A=V.get(x.a),B=V.get(x.b),g=x.t==='3',cx=(A.x+B.x)/2,cy=(A.y+B.y)/2;
-  const res=g?'':`<circle cx="0" cy="-27" r="7.5" fill="${RC[x.t]}" stroke="#2E1C0C" stroke-width="1"/><g transform="translate(-5,-32) scale(.42)" fill="none" stroke="#FFF8E6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${GL[x.t]}</g>`;
-  return `<g pointer-events="none"><title>${g?'Port 3:1':'Port '+TN[x.t]+' 2:1'}</title><path d="M${nf(x.px)} ${nf(x.py)}L${nf(cx)} ${nf(cy)}" stroke="#6B4423" stroke-width="9" stroke-linecap="round"/><path d="M${nf(cx)} ${nf(cy)}L${nf(A.x)} ${nf(A.y)}M${nf(cx)} ${nf(cy)}L${nf(B.x)} ${nf(B.y)}" stroke="#8A5A2B" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 2"/><g transform="translate(${nf(x.px)},${nf(x.py)})"><path d="M-14 0Q0 10 14 0Z" fill="#6B4423" stroke="#2E1C0C" stroke-width="1.3"/><path d="M0 0V-20" stroke="#2E1C0C" stroke-width="1.3"/><path d="M1 -19Q12 -12 1 -4Z" fill="#F4E8CA" stroke="#6B5232"/><circle cx="0" cy="10" r="9" fill="#F4E8CA" stroke="#6B4A26" stroke-width="1.2"/><text x="0" y="13" text-anchor="middle" font-size="8" font-weight="800" fill="#3A2A18" font-family="Cinzel,serif">${g?'3:1':'2:1'}</text>${res}</g></g>`}).join('');
  H.forEach((h,i)=>{
   s+=`<g class="${ph==='robber'&&i!==G.rob&&actor?'pick':''}" onclick="hc(${i})"><polygon points="${h.pts}" fill="url(#tg${h.t})" stroke="#3A2410" stroke-width="3" stroke-linejoin="round"/><polygon points="${h.pts}" transform="translate(${nf(h.cx)},${nf(h.cy)}) scale(.9) translate(${nf(-h.cx)},${nf(-h.cy)})" fill="none" stroke="#FFF6DC" stroke-opacity=".28" stroke-width="2" stroke-linejoin="round" pointer-events="none"/><g transform="translate(${nf(h.cx)},${nf(h.cy)}) scale(${nf(K)})" pointer-events="none">${tileDeco(h.t,i)}</g>`;
   if(G.rob===i)s+=`<polygon points="${h.pts}" fill="#000" opacity=".28" pointer-events="none"/>`;
@@ -787,7 +790,17 @@ function boardSVG(o){
   if(G.ck&&G.ckMerchant?.i===i){const c=PC[G.ckMerchant.o]||'#C9A04A';s+=`<g transform="translate(${nf(h.cx-22)},${nf(h.cy+18)})" pointer-events="none"><title>Marchand de ${esc(G.P[G.ckMerchant.o]?.name||'')}</title><ellipse cx="0" cy="9" rx="8" ry="2.5" fill="#000" opacity=".35"/><path d="M-7 9V1a7 7 0 0 1 14 0v8z" fill="${c}" stroke="#2E1C0C" stroke-width="1.6"/><circle cx="0" cy="-6" r="4.5" fill="#F4E8CA" stroke="#2E1C0C" stroke-width="1.4"/><path d="M-6 -9h12l-2-3h-8z" fill="${c}" stroke="#2E1C0C" stroke-width="1.2"/></g>`}
   if(G.rob===i)s+=`<g transform="translate(${nf(h.cx+20)},${nf(h.cy+2)})" pointer-events="none"><g class="${nw('r'+i)?'hop':''}"><ellipse cx="0" cy="12" rx="7" ry="2.4" fill="#000" opacity=".4"/><path d="M-7 12Q-7 -2 0 -2Q7 -2 7 12Z" fill="#2B2A2A"/><circle cx="0" cy="-6" r="5" fill="#2B2A2A"/></g></g>`;
   s+='</g>'});
- s+=`<g pointer-events="none">${[...V.values()].map(v=>`<circle cx="${nf(v.x)}" cy="${nf(v.y)}" r="3.6" fill="#F4E8CA" fill-opacity=".7" stroke="#6B4A26" stroke-width="1"/>`).join('')}</g>`;
+ // Ports : deux pontons partent des deux emplacements, se rejoignent sur un quai, médaillon au bout.
+ const portAt={};
+ s+=PT.map(x=>{const A=V.get(x.a),B=V.get(x.b),g=x.t==='3',mx=(A.x+B.x)/2,my=(A.y+B.y)/2,d=Math.hypot(x.px-mx,x.py-my)||1,ux=(x.px-mx)/d,uy=(x.py-my)/d;
+  const col=g?'#F4E8CA':RC[x.t];portAt[x.a]=portAt[x.b]=col;
+  const qx=mx+ux*19,qy=my+uy*19,bx=mx+ux*37,by=my+uy*37,name=g?'Port 3:1 : échange 3 cartes identiques contre 1':'Port 2:1 : échange 2 '+TN[x.t]+' contre 1';
+  const plank=(P)=>`<path d="M${nf(P.x)} ${nf(P.y)}L${nf(qx)} ${nf(qy)}" stroke="#2E1C0C" stroke-width="6.5" stroke-linecap="round"/><path d="M${nf(P.x)} ${nf(P.y)}L${nf(qx)} ${nf(qy)}" stroke="#A0703C" stroke-width="3.8" stroke-linecap="round"/>`;
+  const dots=['l','b','w','g','o'].map((k,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;return `<circle cx="${nf(5.6*Math.cos(a))}" cy="${nf(5.6*Math.sin(a))}" r="2.6" fill="${RC[k]}" stroke="#2E1C0C" stroke-width=".6"/>`}).join('');
+  const face=g?`<circle r="12" fill="#F4E8CA" stroke="#FFF8E6" stroke-width="2"/><circle r="12" fill="none" stroke="#2E1C0C" stroke-width="1.2"/>${dots}`
+   :`<circle r="12" fill="${RC[x.t]}" stroke="#FFF8E6" stroke-width="2"/><circle r="12" fill="none" stroke="#2E1C0C" stroke-width="1.2"/><g transform="translate(-6.5,-6.5) scale(.54)" fill="none" stroke="#FFF8E6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${GL[x.t]}</g>`;
+  return `<g class="port">${plank(A)}${plank(B)}<path d="M${nf(qx-uy*6)} ${nf(qy+ux*6)}L${nf(qx+uy*6)} ${nf(qy-ux*6)}L${nf(bx+uy*4)} ${nf(by-ux*4)}L${nf(bx-uy*4)} ${nf(by+ux*4)}Z" fill="#8A5A2B" stroke="#2E1C0C" stroke-width="1.3" stroke-linejoin="round"/><g transform="translate(${nf(bx+ux*6)},${nf(by+uy*6)})"><title>${name}</title><circle r="14.5" fill="#000" opacity=".25" cy="1.5"/>${face}<g transform="translate(0,15.5)"><rect x="-10.5" y="-5.5" width="21" height="11" rx="5.5" fill="#2E1C0C"/><text y="3.3" text-anchor="middle" font-size="8.5" font-weight="800" fill="#FFF3C4" font-family="Cinzel,serif">${g?'3:1':'2:1'}</text></g></g></g>`}).join('');
+ s+=`<g pointer-events="none">${[...V.values()].map(v=>portAt[v.k]?`<circle cx="${nf(v.x)}" cy="${nf(v.y)}" r="6.2" fill="#2E1C0C"/><circle cx="${nf(v.x)}" cy="${nf(v.y)}" r="4.6" fill="${portAt[v.k]}" stroke="#FFF8E6" stroke-width="1.2"/>`:`<circle cx="${nf(v.x)}" cy="${nf(v.y)}" r="3.6" fill="#F4E8CA" fill-opacity=".7" stroke="#6B4A26" stroke-width="1"/>`).join('')}</g>`;
  E.forEach(e=>{if(e.o<0)return;const a=V.get(e.a),b=V.get(e.b);s+=`<g class="${nw('e'+e.k+e.o)?'pr':''}"><line pathLength="1" x1="${nf(a.x)}" y1="${nf(a.y)}" x2="${nf(b.x)}" y2="${nf(b.y)}" stroke="#2E1C0C" stroke-width="10" stroke-linecap="round"/><line pathLength="1" x1="${nf(a.x)}" y1="${nf(a.y)}" x2="${nf(b.x)}" y2="${nf(b.y)}" stroke="${PC[e.o]}" stroke-width="6" stroke-linecap="round"/></g>`});
  le.forEach(e=>{const a=V.get(e.a),b=V.get(e.b);s+=`<line class="pick" onclick="ec('${e.k}')" x1="${nf(a.x)}" y1="${nf(a.y)}" x2="${nf(b.x)}" y2="${nf(b.y)}" stroke="#FFF3C4" stroke-opacity=".8" stroke-width="12" stroke-linecap="round"/>`});
  V.forEach(v=>{if(v.o>=0){s+=`<g class="${nw('v'+v.k+v.o+v.c+(v.w?1:0))?'pc':''}">${building(v.x,v.y,PC[v.o],v.c,v.w,v.mt)}</g>`;}});
@@ -1381,7 +1394,7 @@ function syncPeers(){
 function watchVoice(c){if(voice.unsub)voice.unsub();voice.unsub=onValue(ref(db,'rooms/'+c+'/voice'),snap=>{const d=snap.val()||{};voice.members=Object.fromEntries(Object.entries(d).filter(([,v])=>v));syncPeers();window.voiceUI?.()},()=>{})}
 voice.join=async()=>{
  if(voice.on||!room||slot<0)return;
- if(!window.RTCPeerConnection){toast?.('Ton navigateur ne gère pas l’audio en direct.');return}
+ if(!window.RTCPeerConnection){const ff=/Firefox/.test(navigator.userAgent);vlog('RTCPeerConnection absent : WebRTC est désactivé dans ce navigateur');toast?.(ff?'Audio impossible : WebRTC est désactivé dans Firefox. Tape about:config dans l’adresse, mets media.peerconnection.enabled sur true, puis recharge.':'Audio impossible : la connexion audio (WebRTC) est désactivée ou absente dans ce navigateur.');return}
  voice.sid=vkey();
  // Firefox peut mettre la demande de micro en attente sans l'afficher : on explique, et on n'attend pas indéfiniment.
  const hint=setTimeout(()=>{if(typeof toast==='function')toast('Autorise le micro : clique sur l’icône micro ou cadenas à gauche de l’adresse.')},1500);
