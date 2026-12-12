@@ -255,6 +255,8 @@ body.lobby{background:radial-gradient(ellipse at 45% 30%,#2C6E7E,#123540)}
 .pl .vm.muted{background:#7A6E5A}
 .pl.talk{box-shadow:0 0 0 3px #7FD46A,0 0 14px #7FD46Acc,inset 0 0 18px #78501e40!important}
 .pl.talk .vm{animation:tk .6s ease-in-out infinite alternate}@keyframes tk{to{transform:scale(1.18)}}
+.vst{align-self:center;font-family:Cinzel,serif;font-size:10.5px;font-weight:700;color:#6B5232;padding:0 2px}
+.vst.ok{color:#2B6E48}.vst.bad{color:#9E2B25}
 </style>
 <style>
 /* Salon en ligne : même habillage parchemin */
@@ -888,7 +890,8 @@ function draw(){
  if(UI.knight&&(!V.get(UI.knight)?.kn||V.get(UI.knight).kn.o!==G.cur||ph!=='main'))UI.knight=null;
  if(ph!=='main')UI.imp=false;
  const lv=[],le=[],ns=new Set,nw=sg=>{const n=G.seen&&!G.seen.has(sg);ns.add(sg);return n},sum=G.roll?G.roll[0]+G.roll[1]:0;
- if(!UI.target){
+ // Les emplacements en surbrillance ne s'affichent que chez le joueur qui a la main.
+ if(!UI.target&&actor&&!p.bot){
   if(st&&G.step==='settle'||ph==='main'&&G.mode==='settle')V.forEach(v=>canS(v,G.cur)&&lv.push(v));
   if(ph==='main'&&G.ck&&['knight','wall','move','chase','act','pro'].includes(G.mode))V.forEach(v=>kOK(v)&&lv.push(v));
   if(ph==='main'&&G.mode==='city')V.forEach(v=>v.o===G.cur&&!v.c&&lv.push(v));
@@ -1043,7 +1046,7 @@ window.voiceUI=function(){
  const v=window.__voice,b=$('voicebar');if(!b||!G)return;
  if(!v||!window.__net2d?.active){b.innerHTML='';return}
  const n=Object.keys(v.members||{}).length;
- const html=v.on?`<button type="button" class="vbtn ${v.stream?(v.muted?'off':'live'):''}" onclick="__voice.mute()" ${v.stream?'':'disabled'} title="${v.stream?(v.muted?'Réactiver le micro':'Couper le micro'):'Pas de micro : écoute seule'}">${svgI(v.stream?MIC(!v.muted):HEAD,'#F4E3BC',15)}<span>${!v.stream?'Écoute':v.muted?'Coupé':'Micro'}</span></button><button type="button" class="vbtn" onclick="__voice.leave()" title="Quitter l’audio">${svgI('<path d="M3 15c5-5 13-5 18 0l-3 3-3-2v-3a10 10 0 0 0-6 0v3l-3 2z"/>','#F4E3BC',15)}</button>`
+ const html=v.on?`<button type="button" class="vbtn ${v.stream?(v.muted?'off':'live'):''}" onclick="__voice.mute()" ${v.stream?'':'disabled'} title="${v.stream?(v.muted?'Réactiver le micro':'Couper le micro'):'Pas de micro : écoute seule'}">${svgI(v.stream?MIC(!v.muted):HEAD,'#F4E3BC',15)}<span>${!v.stream?'Écoute':v.muted?'Coupé':'Micro'}</span></button>${(()=>{const ps=Object.values(v.peers||{}),others=Object.keys(v.members||{}).filter(k=>+k!==window.__net2d.slot).length;if(!others)return '<span class="vst" title="Personne d’autre dans l’audio">seul</span>';const ok=ps.filter(p=>p.state==='connected').length,bad=ps.some(p=>p.state==='failed');return `<span class="vst ${bad?'bad':ok===others?'ok':''}" title="${bad?'Connexion directe impossible avec au moins un joueur (réseau trop fermé)':ok===others?'Connecté à tous les joueurs de l’audio':'Connexion en cours…'}">${bad?'échec':ok+'/'+others}</span>`})()}<button type="button" class="vbtn" onclick="__voice.leave()" title="Quitter l’audio">${svgI('<path d="M3 15c5-5 13-5 18 0l-3 3-3-2v-3a10 10 0 0 0-6 0v3l-3 2z"/>','#F4E3BC',15)}</button>`
   :`<button type="button" class="vbtn join" onclick="__voice.join()" title="Parler avec les autres joueurs (micro)">${svgI(MIC(true),'#F4E3BC',15)}<span>Audio${n?` · ${n}`:''}</span></button>`;
  if(b.dataset.h!==html){b.dataset.h=html;b.innerHTML=html}
  document.querySelectorAll('#players .pl').forEach((row,i)=>{const m=v.members?.[i];
@@ -1310,14 +1313,22 @@ const vkey=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const vref=p=>ref(db,'rooms/'+room+'/'+p);
 const vlog=(...a)=>console.warn('[Colons audio]',...a);
 let inboxChain=Promise.resolve();
-function meter(id,stream){try{voice.ctx=voice.ctx||new (window.AudioContext||window.webkitAudioContext)();if(voice.ctx.state==='suspended')voice.ctx.resume();const an=voice.ctx.createAnalyser();an.fftSize=512;voice.ctx.createMediaStreamSource(stream).connect(an);voice.meters[id]={an,buf:new Uint8Array(an.fftSize)}}catch(e){vlog('mesure du volume impossible',e)}}
+// Mesure du volume (halo « parle »). Firefox refuse de brancher un flux dont la fréquence diffère
+// de celle du contexte audio : on crée donc un contexte par flux, à la fréquence du flux.
+function meter(id,stream){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ const old=voice.meters[id];if(old){try{old.ctx.close()}catch{}}
+ const sr=stream.getAudioTracks()[0]?.getSettings?.().sampleRate;
+ const tries=[sr?{sampleRate:sr}:null,null];
+ for(const opt of tries){try{const ctx=opt?new AC(opt):new AC();const an=ctx.createAnalyser();an.fftSize=512;ctx.createMediaStreamSource(stream).connect(an);ctx.resume?.().catch(()=>{});voice.meters[id]={ctx,an,buf:new Uint8Array(an.fftSize)};return}catch(e){vlog('mesure du volume ('+(opt?'à '+opt.sampleRate+' Hz':'par défaut')+') :',e.message)}}
+}
 setInterval(()=>{if(!voice.on)return;let changed=false;
  for(const [id,m] of Object.entries(voice.meters)){m.an.getByteTimeDomainData(m.buf);let s=0;for(const v of m.buf){const d=v-128;s+=d*d}
   const loud=Math.sqrt(s/m.buf.length)>4&&!(id===String(slot)&&voice.muted)&&!(voice.members[id]?.muted);
   if(loud)m.last=Date.now();const talk=!!m.last&&Date.now()-m.last<600;
   if(!!voice.speaking[id]!==talk){voice.speaking[id]=talk;changed=true}}
  if(changed)window.voiceUI?.()},150);
-function closePeer(s){const p=voice.peers[s];if(!p)return;try{p.pc.close()}catch{}p.audio?.remove();delete voice.peers[s];delete voice.meters[String(s)];delete voice.speaking[String(s)]}
+function closePeer(s){const p=voice.peers[s];if(!p)return;try{p.pc.close()}catch{}p.audio?.remove();delete voice.peers[s];try{voice.meters[String(s)]?.ctx.close()}catch{}delete voice.meters[String(s)];delete voice.speaking[String(s)]}
 function peerFor(s,remoteSid,offerer){
  let p=voice.peers[s];if(p&&p.remoteSid===remoteSid)return p;if(p)closePeer(s);
  const pc=new RTCPeerConnection(ICE);
@@ -1327,7 +1338,8 @@ function peerFor(s,remoteSid,offerer){
  pc.onicecandidate=e=>{if(e.candidate)p.ready.then(()=>set(vref('rtc/'+s+'/'+slot+'/ice/'+vkey()),{c:JSON.stringify(e.candidate)})).catch(vlog)};
  pc.ontrack=e=>{let a=p.audio;if(!a){a=p.audio=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');a.dataset.voice=s;document.body.appendChild(a)}
   const st=e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]);a.srcObject=st;a.play?.().catch(()=>{});meter(String(s),st)};
- pc.onconnectionstatechange=()=>{p.state=pc.connectionState;window.voiceUI?.()};
+ const st=()=>{p.state=pc.connectionState||({checking:'connecting',completed:'connected'}[pc.iceConnectionState]||pc.iceConnectionState);if(p.state==='failed')vlog('connexion audio impossible avec la place',s,'(réseau qui bloque les connexions directes ?)');window.voiceUI?.()};
+ pc.onconnectionstatechange=st;pc.oniceconnectionstatechange=st;
  return p;
 }
 function flushIce(p){while(p.pending.length)p.pc.addIceCandidate(p.pending.shift()).catch(()=>{})}
@@ -1372,7 +1384,6 @@ voice.join=async()=>{
  voice.sid=vkey();
  try{voice.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});voice.listenOnly=false;meter(String(slot),voice.stream)}
  catch(e){voice.stream=null;voice.listenOnly=true;if(typeof toast==='function')toast('Micro indisponible ou refusé : tu écoutes seulement.')}
- voice.ctx?.resume?.();
  voice.on=true;voice.muted=false;
  try{
   for(const s of [0,1,2,3])if(s!==slot){await set(vref('rtc/'+s+'/'+slot),null);onDisconnect(vref('rtc/'+s+'/'+slot)).remove()}
@@ -1384,7 +1395,7 @@ voice.join=async()=>{
 };
 voice.leave=async()=>{
  if(!voice.on)return;voice.on=false;voice.inboxUnsub?.();voice.inboxUnsub=null;voice.lastInbox=null;
- Object.keys(voice.peers).forEach(closePeer);voice.stream?.getTracks().forEach(t=>t.stop());voice.stream=null;voice.meters={};voice.speaking={};
+ Object.keys(voice.peers).forEach(closePeer);voice.stream?.getTracks().forEach(t=>t.stop());voice.stream=null;Object.values(voice.meters).forEach(m=>{try{m.ctx.close()}catch{}});voice.meters={};voice.speaking={};
  try{await set(vref('voice/'+slot),null);for(const s of [0,1,2,3])if(s!==slot)await set(vref('rtc/'+s+'/'+slot),null)}catch(e){}
  window.voiceUI?.();
 };
