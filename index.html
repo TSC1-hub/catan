@@ -334,7 +334,7 @@ function playD(i){if(G.phase!=='main'&&G.phase!=='roll')return;const p=G.P[G.cur
 function pickY(k){if(!G.yp||!['l','b','w','g','o'].includes(k))return;const p=G.P[G.cur];if(19-G.P.reduce((a,q)=>a+q.r[k],0)<1)return;p.r[k]++;G.yp--;draw()}
 function pickM(k){if(!G.mp||!['l','b','w','g','o'].includes(k))return;const p=G.P[G.cur];let n=0;G.P.forEach(q=>{if(q!==p){n+=q.r[k];q.r[k]=0}});p.r[k]+=n;G.mp=0;log(p.name+' prend '+n+' '+TN[k]+' (Monopole).');draw()}
 function start(n,ck){KEYS=ck?['l','b','w','g','o','c','i','p']:['l','b','w','g','o'];build();ports();const first=Math.random()*n|0,ord=Array.from({length:n},(_,i)=>(first+i)%n),seq=[...ord,...ord.slice().reverse()];
- pendingTrade=null;tradeQueue=[];tradeReset();G={ck,turn:0,turnStart:Date.now(),offer:null,bar:0,atk:0,met:{},bag:[],n,seq,si:0,cur:0,phase:'setup',step:'settle',mode:null,rob:H.findIndex(h=>h.t=='d'),roll:null,redDie:null,eventDie:null,raidAnimation:0,log:['Pose ta première colonie.'],tg:null,fx:[],seen:null,tr:0,lr:null,la:null,free:0,yp:0,mp:0,dpl:0,dvo:0,deck:shuf([].concat(Array(14).fill('kn'),Array(5).fill('vp'),Array(2).fill('rb'),Array(2).fill('yp'),Array(2).fill('mo'))),
+ pendingTrade=null;tradeQueue=[];tradeReset();G={ck,turn:0,turnStart:Date.now(),raidQueue:[],offer:null,bar:0,atk:0,met:{},bag:[],n,seq,si:0,cur:0,phase:'setup',step:'settle',mode:null,rob:H.findIndex(h=>h.t=='d'),roll:null,redDie:null,eventDie:null,raidAnimation:0,log:['Pose ta première colonie.'],tg:null,fx:[],seen:null,tr:0,lr:null,la:null,free:0,yp:0,mp:0,dpl:0,dvo:0,deck:shuf([].concat(Array(14).fill('kn'),Array(5).fill('vp'),Array(2).fill('rb'),Array(2).fill('yp'),Array(2).fill('mo'))),
   P:Array.from({length:n},(_,i)=>({name:'Joueur '+(i+1),r:Object.fromEntries(KEYS.map(k=>[k,0])),imp:{t:0,p:0,s:0},bonus:0,def:0,hand:[],dv:[],ka:0}))};G.cur=seq[0];draw()}
 const tot=p=>KEYS.reduce((a,k)=>a+p.r[k],0),log=m=>{G.log.unshift(m);G.log.length=Math.min(G.log.length,6)};
 const vp=(i,pub)=>{let s=0;V.forEach(v=>{if(v.o===i)s+=v.c?2:1});return s+G.P[i].bonus+(G.ck&&G.ckMerchant&&G.ckMerchant.o===i?1:0)+2*Object.values(G.met).filter(x=>x===i).length+(G.la===i?2:0)+(G.lr===i?2:0)+(pub?0:(G.P[i].dv||[]).filter(d=>d.t=='vp').length)};
@@ -357,7 +357,7 @@ function ec(k){if(window.__net2d?.active&&G?.phase==='setup'){window.__net2d.set
 function win(){if(G.phase!=='setup'&&G.phase!=='end'&&vp(G.cur)>=cfg.vp){G.phase='end';log(G.P[G.cur].name+' remporte la partie !');bannerShow(G.P[G.cur].name+' remporte la partie','',G.cur)}}
 function roll(){if(G.phase!=='roll'||G.yp||G.mp||G.free)return;if(cfg.bal&&!G.bag.length)G.bag=shuf([].concat(...[1,2,3,4,5,6].map(a=>[1,2,3,4,5,6].map(b=>[a,b]))));const d=G.ckAlchemy?G.ckAlchemy:(cfg.bal?G.bag.pop():[1+Math.random()*6|0,1+Math.random()*6|0]),s=d[0]+d[1];G.ckAlchemy=null;G.roll=d;G.redDie=G.ck?d[1]:null;G.eventDie=G.ck?(1+Math.random()*6|0):null;G.fresh=true;if(G.ck)evt(G.redDie,G.eventDie);
  if(s==7){G.discardQueue=G.P.map((p,i)=>({i,remaining:tot(p)>cfg.lim+2*wl(i)?Math.floor(tot(p)/2):0})).filter(x=>x.remaining>0);G.afterDiscard=(!G.ck||G.atk)?'robber':'main';G.phase=G.discardQueue.length?'discard':G.afterDiscard;log('7 ! '+(G.discardQueue.length?'Choisissez les cartes à défausser.':G.afterDiscard==='robber'?'Déplace le voleur.':'Pas de voleur avant la première attaque.'));toast('7 : '+(G.discardQueue.length?'défausse des cartes':'voleur'))}
- else{const gn=G.P.map(()=>''),nd={},each=f=>H.forEach((h,i)=>{if(h.n!=s||G.rob===i)return;h.ks.forEach(k=>{const v=V.get(k);if(v.o>=0)f(h,i,v)})});each((h,i,v)=>{const d=nd[h.t]=nd[h.t]||{};d[v.o]=(d[v.o]||0)+(v.c&&!(G.ck&&CM[h.t])?2:1)});Object.keys(nd).forEach(t=>{const os=Object.keys(nd[t]),sm=os.reduce((a,o)=>a+nd[t][o],0),sp=19-G.P.reduce((a,q)=>a+q.r[t],0);if(sm>sp){if(os.length===1)nd[t][os[0]]=Math.max(0,sp);else{os.forEach(o=>nd[t][o]=0);log('Pénurie de '+TN[t]+' à la banque.')}}});each((h,i,v)=>{const c=Math.min(v.c&&!(G.ck&&CM[h.t])?2:1,nd[h.t][v.o]);nd[h.t][v.o]-=c;if(c>0){const commodity=G.ck&&v.c&&CM[h.t];const base=commodity?1:c;G.P[v.o].r[h.t]+=base;if(commodity)G.P[v.o].r[commodity]++;gn[v.o]+=IC[h.t].repeat(base)+(commodity?IC[commodity]:'');G.fx.push({i,o:v.o,t:h.t,c:base,dl:750})}});if(G.ck)G.P.forEach((p,i)=>{if(p.imp.s>=3&&!gn[i]){const avail=KEYS.slice(0,5).filter(k=>19-G.P.reduce((a,q)=>a+q.r[k],0)>0);if(avail.length){gn[i]='🎁';if(ckAuto(i))p.r[avail[Math.random()*avail.length|0]]++;else UI.queue.push(async()=>{const ch=await ckPick(p.name+' : Aqueduc, choisis une ressource',avail.map(k=>({k,label:TN[k]})),false);if(ch&&19-G.P.reduce((a,q)=>a+q.r[ch.k],0)>0)p.r[ch.k]++})}}});G.phase='main';log('Dés : '+s+'.');toast(gn.map((x,i)=>x?`<b style="color:${PC[i]}">●</b> ${G.P[i].name} ${x}`:'').filter(Boolean).join('  ·  ')||'Personne ne récolte.')}win();draw()}
+ else{const gn=G.P.map(()=>''),nd={},each=f=>H.forEach((h,i)=>{if(h.n!=s||G.rob===i)return;h.ks.forEach(k=>{const v=V.get(k);if(v.o>=0)f(h,i,v)})});each((h,i,v)=>{const d=nd[h.t]=nd[h.t]||{};d[v.o]=(d[v.o]||0)+(v.c&&!(G.ck&&CM[h.t])?2:1)});Object.keys(nd).forEach(t=>{const os=Object.keys(nd[t]),sm=os.reduce((a,o)=>a+nd[t][o],0),sp=19-G.P.reduce((a,q)=>a+q.r[t],0);if(sm>sp){if(os.length===1)nd[t][os[0]]=Math.max(0,sp);else{os.forEach(o=>nd[t][o]=0);log('Pénurie de '+TN[t]+' à la banque.')}}});each((h,i,v)=>{const c=Math.min(v.c&&!(G.ck&&CM[h.t])?2:1,nd[h.t][v.o]);nd[h.t][v.o]-=c;if(c>0){const commodity=G.ck&&v.c&&CM[h.t];const base=commodity?1:c;G.P[v.o].r[h.t]+=base;if(commodity)G.P[v.o].r[commodity]++;gn[v.o]+=IC[h.t].repeat(base)+(commodity?IC[commodity]:'');G.fx.push({i,o:v.o,t:h.t,c:base,dl:750})}});if(G.ck)G.P.forEach((p,i)=>{if(p.imp.s>=3&&!gn[i]){const avail=KEYS.slice(0,5).filter(k=>19-G.P.reduce((a,q)=>a+q.r[k],0)>0);if(avail.length){gn[i]='🎁';if(ckAuto(i))p.r[avail[Math.random()*avail.length|0]]++;else UI.queue.push(async()=>{const ch=await ckPick(p.name+' : Aqueduc, choisis une ressource',avail.map(k=>({k,label:TN[k]})),false);if(ch&&19-G.P.reduce((a,q)=>a+q.r[ch.k],0)>0)p.r[ch.k]++})}}});G.phase='main';log('Dés : '+s+'.');toast(gn.map((x,i)=>x?`<b style="color:${PC[i]}">●</b> ${G.P[i].name} ${x}`:'').filter(Boolean).join('  ·  ')||'Personne ne récolte.')}if(G.raidQueue?.length){G.afterRaid=G.phase;G.phase='raid';toast('Les barbares pillent : '+G.raidQueue.map(q=>G.P[q.i].name).join(', ')+' choisi'+(G.raidQueue.length>1?'ssent':'t')+' la ville perdue.')}win();draw()}
 function discardCard(k){if(G.phase!=='discard'||!G.discardQueue?.length||!KEYS.includes(k))return;const q=G.discardQueue[0],p=G.P[q.i];if(p.bot||!p.r[k])return;p.r[k]--;q.remaining--;if(q.remaining<=0){log(p.name+' termine sa défausse.');G.discardQueue.shift()}if(!G.discardQueue.length){G.phase=G.afterDiscard;G.afterDiscard=null}draw()}
 function botDiscard(){if(G.phase!=='discard'||!G.discardQueue?.length)return;const q=G.discardQueue[0],p=G.P[q.i];if(!p.bot)return;const k=KEYS.filter(k=>p.r[k]>0).sort((a,b)=>p.r[b]-p.r[a])[0];if(k){p.r[k]--;q.remaining--}if(q.remaining<=0){log(p.name+' termine sa défausse.');G.discardQueue.shift()}if(!G.discardQueue.length){G.phase=G.afterDiscard;G.afterDiscard=null}draw()}
 function hc(i){if(G.phase!='robber'||i===G.rob||frB(i))return;G.rob=i;
@@ -499,9 +499,25 @@ async function play(ix){if(ckChoicePending||UI.target)return;if(!G.ck||!['main',
  }
  if(!success)return toast('Aucune cible valide ou action annulée : carte conservée.');
  ckConsume(ix);win();draw()}
+// Pillage par les barbares : une seule ville pillable -> retirée d'office ; au moins deux -> le joueur choisit.
+function raidVuln(i){return [...V.values()].filter(v=>v.o===i&&v.c&&!v.mt)}
+function raidLose(v,i){const wall=!!v.w;v.c=0;v.w=0;log(G.P[i].name+' perd une ville : elle redevient une colonie'+(wall?' et son rempart est détruit':'')+'.')}
+function raidBest(i){const val=v=>v.hs.reduce((s,h)=>s+(H[h].n?6-Math.abs(7-H[h].n):0),0);return raidVuln(i).sort((p,q)=>((p.w?1:0)-(q.w?1:0))||(val(p)-val(q)))[0]}
+function raidNext(){G.raidQueue.shift();if(!G.raidQueue.length){G.phase=G.afterRaid||'main';G.afterRaid=null}}
+function raidPick(k){if(G.phase!=='raid'||!G.raidQueue?.length)return;const q=G.raidQueue[0],v=V.get(k);if(!v||v.o!==q.i||!v.c||v.mt)return;raidLose(v,q.i);raidNext();draw()}
+function botRaid(){const q=G.raidQueue?.[0];if(!q||!G.P[q.i].bot)return;const v=raidBest(q.i);if(v)raidLose(v,q.i);raidNext();draw()}
 function attack(){G.raidAnimation=Date.now();const st=cities(),df=dfn(),ds=G.P.map((_,i)=>dfn(i));G.bar=0;G.atk=1;
- if(df>=st){const m=Math.max(...ds);if(m>0){const winners=ds.map((d,i)=>d===m?i:-1).filter(i=>i>=0);if(winners.length===1){G.P[winners[0]].bonus++;G.P[winners[0]].def=(G.P[winners[0]].def||0)+1;log(G.P[winners[0]].name+' reçoit 1 point Défenseur de Catane.');bannerShow('Défenseur de Catane · '+G.P[winners[0]].name,'+1 PV',winners[0])}else{winners.forEach(i=>{const fams=['t','p','s'].filter(t=>G.progressDecks?.[t]?.length);if(!fams.length)return;if(ckAuto(i))prog(i,fams[Math.random()*fams.length|0]);else UI.queue.push(async()=>{const f=await ckPick(G.P[i].name+' : défense à égalité, choisis ta pioche de progrès',fams.map(t=>({t,label:{t:'Commerce',p:'Politique',s:'Science'}[t]})),false);if(f)prog(i,f.t)})});log('Défense à égalité : chaque défenseur reçoit une carte de progrès.');bannerShow('Barbares repoussés','',-1)}}else bannerShow('Barbares repoussés','',-1)}
- else{const lose=(v,i)=>{v.c=0;v.w=0;log(G.P[i].name+' perd une ville (attaque barbare).')};const own=G.P.map((_,i)=>[...V.values()].some(v=>v.o===i&&v.c)?ds[i]:null),eligible=own.filter(x=>x!=null);if(eligible.length){const m=Math.min(...eligible);own.forEach((d,i)=>{if(d!==m)return;const choices=[...V.values()].filter(v=>v.o===i&&v.c&&!v.mt);if(!choices.length)log(G.P[i].name+' ne possède pas de ville vulnérable.');else if(choices.length===1||ckAuto(i))lose(choices[0],i);else UI.queue.push(async()=>{const k=await pickOnBoard('vertex',choices.map(v=>v.k),G.P[i].name+' : choisis la ville pillée par les barbares');const v=(k&&V.get(k))||choices[0];if(v.c)lose(v,i)})})}bannerShow('Les barbares pillent Catane','',-1)}
+ if(df>=st){const m=Math.max(...ds);if(m>0){const winners=ds.map((d,i)=>d===m?i:-1).filter(i=>i>=0);if(winners.length===1){G.P[winners[0]].bonus++;G.P[winners[0]].def=(G.P[winners[0]].def||0)+1;log(G.P[winners[0]].name+' reçoit 1 point Défenseur de Catane.');bannerShow('Défenseur de Catane · '+G.P[winners[0]].name,'+1 PV',winners[0])}else{winners.forEach(i=>{const fams=['t','p','s'].filter(t=>G.progressDecks?.[t]?.length);if(!fams.length)return;const t=fams.slice().sort((a,b)=>G.progressDecks[b].length-G.progressDecks[a].length)[0];prog(i,t)});log('Défense à égalité : chaque défenseur reçoit une carte de progrès.');bannerShow('Barbares repoussés','',-1)}}else bannerShow('Barbares repoussés','',-1)}
+ else{// Barbares vainqueurs : réglé tout de suite (jamais en attente d'un clic, sinon la ville pouvait ne jamais être perdue).
+  // Seuls comptent les joueurs qui ont une ville pillable (les métropoles sont protégées).
+  const val=v=>v.hs.reduce((s,h)=>s+(H[h].n?6-Math.abs(7-H[h].n):0),0);
+  const vuln=G.P.map((_,i)=>[...V.values()].filter(v=>v.o===i&&v.c&&!v.mt)),cand=G.P.map((_,i)=>i).filter(i=>vuln[i].length);
+  if(!cand.length)log('Les barbares ne trouvent aucune ville à piller (seulement des métropoles).');
+  else{const m=Math.min(...cand.map(i=>ds[i]));cand.filter(i=>ds[i]===m).forEach(i=>{
+   // La ville perdue : d'abord une ville sans rempart, puis celle qui produit le moins.
+   // Une seule ville pillable : retirée d'office. Au moins deux : le joueur choisit (étape « raid »).
+   if(vuln[i].length===1)raidLose(vuln[i][0],i);else{(G.raidQueue=G.raidQueue||[]).push({i});log(G.P[i].name+' doit choisir la ville que les barbares pillent.')}})}
+  bannerShow('Les barbares pillent Catane','',-1)}
  V.forEach(v=>{if(v.kn)v.kn.a=0});win()}
 const cfg={ck:0,vp:10,lim:7,bal:1,fr:0,map:'off',pl:[{name:'Joueur 1',bot:0}]};
 const bl=i=>H[i].ks.some(k=>{const o=V.get(k).o;return o>=0&&o!==G.cur&&vp(o,1)<=2}),frB=i=>cfg.fr&&bl(i)&&H.some((_,j)=>j!==G.rob&&j!==i&&!bl(j));
@@ -561,7 +577,7 @@ function botGoal(o){
  return options.sort((a,b)=>b.value-a.value);
 }
 function botStep(){
- G.bt=0;if(G.phase==='end')return;if(G.phase==='discard')return botDiscard();if(!G.P[G.cur].bot)return;
+ G.bt=0;if(G.phase==='end')return;if(G.phase==='discard')return botDiscard();if(G.phase==='raid')return botRaid();if(!G.P[G.cur].bot)return;
  G.mode=null;const o=G.cur,p=G.P[o],cv=[...V.values()],ce=[...E.values()];
  if(G.phase==='setup'){
   if(G.step==='settle'){const c=cv.filter(v=>canS(v,o)).sort((a,b)=>botVertex(b,o)-botVertex(a,o));if(c.length)return vc(c[0].k)}
@@ -775,7 +791,7 @@ function tileDeco(t,i){
  return '';
 }
 function boardSVG(o){
- const {lv,le,sum,nw,ph,actor,canKnightClick,gh}=o,K=S/36,T=UI.target;
+ const {lv,le,sum,nw,ph,actor,canKnightClick,gh,raid}=o,K=S/36,T=UI.target;
  let s=`<svg viewBox="-256 -252 512 504" role="img" aria-label="Plateau de jeu"><defs>${Object.entries(TG).map(([k,[a,b]])=>`<radialGradient id="tg${k}" cx="45%" cy="40%" r="70%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`).join('')}<clipPath id="lc"><polygon points="${LHEX}"/></clipPath></defs>`;
  s+=H.map(h=>`<polygon points="${h.pts}" fill="#CFE7E6" fill-opacity=".3" stroke="#CFE7E6" stroke-opacity=".3" stroke-width="48" stroke-linejoin="round"/>`).join('');
  s+=H.map(h=>`<polygon points="${h.pts}" fill="#E6D09A" stroke="#E6D09A" stroke-width="32" stroke-linejoin="round"/>`).join('');
@@ -810,6 +826,7 @@ function boardSVG(o){
   gh.r.forEach(e=>{const a=V.get(e.a),b=V.get(e.b);s+=`<g class="ghost" onclick="quickBuild('road','${e.k}')" role="button" aria-label="Construire une route ici"><title>Construire une route ici</title><line x1="${nf(a.x)}" y1="${nf(a.y)}" x2="${nf(b.x)}" y2="${nf(b.y)}" stroke="transparent" stroke-width="14"/><line class="gl" x1="${nf(a.x+(b.x-a.x)*.2)}" y1="${nf(a.y+(b.y-a.y)*.2)}" x2="${nf(a.x+(b.x-a.x)*.8)}" y2="${nf(a.y+(b.y-a.y)*.8)}" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="4 4"/></g>`});
   gh.c.forEach(v=>{s+=`<g class="ghost" onclick="quickBuild('city','${v.k}')" role="button" aria-label="Agrandir en ville"><title>Agrandir cette colonie en ville</title><circle class="gl" cx="${nf(v.x)}" cy="${nf(v.y)}" r="17" fill="#FFE08A" fill-opacity=".15" stroke="#FFE08A" stroke-width="2.5" stroke-dasharray="5 3"/><g transform="translate(${nf(v.x+12)},${nf(v.y-14)})" pointer-events="none"><circle r="6.5" fill="#2E1C0C"/><path d="M-3 1l3-3 3 3M0-2v5" stroke="#FFE08A" stroke-width="1.6" fill="none"/></g></g>`});
   gh.s.forEach(v=>{s+=`<g class="ghost" onclick="quickBuild('settle','${v.k}')" role="button" aria-label="Construire une colonie ici"><title>Construire une colonie ici</title><circle cx="${nf(v.x)}" cy="${nf(v.y)}" r="12" fill="transparent"/><g class="gl" opacity=".55">${building(v.x,v.y,col,0,0)}</g></g>`});}
+ if(raid)raid.forEach(v=>{s+=`<g class="tgt" onclick="raidPick('${v.k}')" role="button" aria-label="Sacrifier cette ville"><title>Sacrifier cette ville aux barbares</title><circle cx="${nf(v.x)}" cy="${nf(v.y)}" r="21" fill="#C0302A" fill-opacity=".22" stroke="#FFB4A6" stroke-width="3.5" stroke-dasharray="6 4"/></g>`});
  lv.forEach(v=>{s+=`<circle class="pick spot" onclick="vc('${v.k}')" cx="${nf(v.x)}" cy="${nf(v.y)}" r="10" fill="#FFF3C4" fill-opacity=".85" stroke="${PC[G.cur]}" stroke-width="3"/>`});
  if(T){if(T.kind==='hex')H.forEach((h,i)=>{if(T.keys.has(String(i)))s+=`<polygon class="tgt" points="${h.pts}" onclick="tgPick(${i})" tabindex="0" role="button" aria-label="Choisir cette tuile" fill="#FFE07A" fill-opacity=".12" stroke="#FFE58A" stroke-width="4" stroke-dasharray="9 5" stroke-linejoin="round"/>`});
   if(T.kind==='vertex')V.forEach(v=>{if(T.keys.has(v.k))s+=`<circle class="tgt" onclick="tgPick('${v.k}')" cx="${nf(v.x)}" cy="${nf(v.y)}" r="14" fill="#FFE07A" fill-opacity=".35" stroke="#FFE58A" stroke-width="3"/>`});
@@ -892,12 +909,12 @@ function draw(){
  if(!G){lobby();return}
  document.body.classList.remove('lobby');$('lobby').hidden=true;$('game').hidden=false;
  const p=G.P[G.cur],ph=G.phase,st=ph==='setup',net=window.__net2d,online=!!net?.active;
- const discarder=ph==='discard'&&G.discardQueue?.length?G.discardQueue[0].i:-1;
+ const discarder=ph==='discard'&&G.discardQueue?.length?G.discardQueue[0].i:-1,raider=ph==='raid'&&G.raidQueue?.length?G.raidQueue[0].i:-1;
  // En local, la besace affichée est toujours celle d'un humain : jamais la main d'un bot.
  if(!online&&!p.bot)UI.lastHuman=G.cur;
  const firstHuman=G.P.findIndex(q=>!q.bot);
- const me=online?net.slot:(discarder>=0&&!G.P[discarder].bot)?discarder:!p.bot?G.cur:(UI.lastHuman!=null&&!G.P[UI.lastHuman]?.bot?UI.lastHuman:(firstHuman>=0?firstHuman:G.cur));
- const viewer=G.P[me]||p,actor=!online||me===G.cur;
+ const me=online?net.slot:(discarder>=0&&!G.P[discarder].bot)?discarder:(raider>=0&&!G.P[raider].bot)?raider:!p.bot?G.cur:(UI.lastHuman!=null&&!G.P[UI.lastHuman]?.bot?UI.lastHuman:(firstHuman>=0?firstHuman:G.cur));
+ const viewer=G.P[me]||p,actor=!online||me===G.cur,canRaid=raider>=0&&raider===me&&!G.P[raider].bot;
  if(G.ck&&['knight','act','pro','move','chase','wall'].includes(G.mode)&&(ph!=='main'||(G.mode!=='move'||!G.sel)&&![...V.values()].some(v=>kOK(v,G.mode)))){G.mode=null;G.sel=null}
  if(ph!=='main'&&ph!=='setup'&&G.mode&&!(G.mode==='road'&&freeOK())){G.mode=null;G.sel=null}
  if(UI.knight&&(!V.get(UI.knight)?.kn||V.get(UI.knight).kn.o!==G.cur||ph!=='main'))UI.knight=null;
@@ -919,7 +936,7 @@ function draw(){
   if(aff(p,COST.city)&&nC0<4)own.forEach(v=>!v.c&&gh.c.push(v));
   if(aff(p,COST.road)&&nR0<15)E.forEach(e=>canR(e,G.cur)&&gh.r.push(e));
  }
- $('bd').innerHTML=boardSVG({lv,le,sum,nw,ph,actor,canKnightClick,gh});G.seen=ns;
+ $('bd').innerHTML=boardSVG({lv,le,sum,nw,ph,actor,canKnightClick,gh,raid:canRaid?raidVuln(raider):null});G.seen=ns;
  // ----- Rail : boutons + piste barbare
  let rail=`<button class="rbtn" type="button" data-net-free aria-label="Plein écran" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()">${svgI('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button><button class="rbtn" type="button" data-net-free aria-label="Aide" onclick="toast('Espace : lancer les dés ou finir le tour · R, S, C : route, colonie, ville')">${svgI('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>')}</button>`;
  if(G.ck){let hx='';for(let i=0;i<8;i++){const x=i%2?36:6,y=i*44,last=i===7,cur=i===G.bar;hx+=`<svg class="hx" style="left:${x}px;top:${y}px" width="34" height="38" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2l17 10v20L20 42 3 32V12Z" fill="${last?'#9E2B25':cur?'#E9C766':'#6B4423'}" stroke="#2E1C0C" stroke-width="2.5"/></svg>`}
@@ -943,7 +960,7 @@ function draw(){
  else{const grp=(viewer.dv||[]).map((c,i)=>{const ok=actor&&!c.n&&!G.dpl&&c.t!=='vp'&&(m||ph==='roll');return `<button type="button" class="cardbtn" data-net-free onclick="openDev(${i})" aria-label="${DN[c.t]}">${faceCard('#6B4423','#EADBB5',DEVFACE[c.t],DN[c.t],(UI.dev===i?'sel ':'')+(ok?'ready':'dim'))}</button>`}).join('');if(grp){any=true;hand+=`<span class="sep"></span><span class="fan ${(G.ck?viewer.hand:viewer.dv).length>3?'tight':''}">${grp}</span>`}}
  if(!any)hand+='<span class="empty">Ta besace est vide.</span>';
  $('hand').innerHTML=hand;
- $('panel').innerHTML=panelHTML({p,ph,m,me,viewer,actor,online,discarder});
+ $('panel').innerHTML=panelHTML({p,ph,m,me,viewer,actor,online,discarder,canRaid});
  // ----- Grappe d'actions
  const ab=(icon,label,fn,{dis=false,on=false,badge=null,inner='',cls='',glow=false}={})=>`<button type="button" class="ab ${cls} ${on&&!dis?'on':''} ${glow&&!dis&&!on?'can':''}" ${dis?'disabled':''} onclick="${fn}" title="${label}" aria-label="${label}" aria-pressed="${!!on}">${svgI(icon,'#F4E3BC',inner?24:28)}${inner}${badge!=null?`<span class="wax">${badge}</span>`:''}<span class="lab">${label.split(' ')[0]}</span></button>`;
  const can=m&&actor&&!p.bot;
@@ -951,7 +968,7 @@ function draw(){
  const impOK=t=>{const L=p.imp[t],k={t:'c',p:'i',s:'p'}[t];return L<5&&mine.some(v=>v.c)&&p.r[k]>=impCost(p,t)};const anyImp=G.ck&&can&&['t','p','s'].some(impOK);if(!anyImp)UI.imp=false;
  const spotS=[...V.values()].some(v=>canS(v,G.cur)),spotR=[...E.values()].some(e=>canR(e,G.cur));
  if(G.ck&&UI.imp&&can){r0=`<div class="row">${['t','p','s'].map(t=>{const L=p.imp[t],k={t:'c',p:'i',s:'p'}[t],cost=impCost(p,t),hasCity=mine.some(v=>v.c),ok=L<5&&hasCity&&p.r[k]>=cost,fam={t:'trade',p:'politics',s:'science'}[t],f=FAM[fam];return `<button type="button" class="ab imp" style="border-color:${f.c}" ${ok?'':'disabled'} onclick="imp('${t}')" title="${f.n} : rang ${ROMAN[Math.min(L+1,5)]} pour ${cost} ${RESN[k]} — dé rouge 1 à ${Math.min(L+2,6)}"><span class="lvl">${L>=5?'V':ROMAN[L+1]}</span><span class="nm">${f.n.toUpperCase()}</span>${L<5?`<span class="wax">${cost}</span>`:''}</button>`}).join('')}</div>`}
- const hint=statusText({p,ph,me,actor,discarder});
+ const hint=statusText({p,ph,me,actor,discarder,raider,canRaid});
  if(G.ck)r1=ab(ACT_ICONS.knight,'Chevalier — recruter (laine + minerai)',"mode('knight')",{dis:!can||![...V.values()].some(v=>kOK(v,'knight')),on:G.mode==='knight',glow:true,inner:`<span style="width:12px;height:12px;border-radius:50%;background:${PC[G.cur]};border:2px solid #F4E3BC"></span>`})+ab(ACT_ICONS.improve,'Villes — améliorations',"toggleImp()",{dis:!anyImp,on:UI.imp,glow:true,inner:trackerHTML(p.imp)});
  else r1=ab(ACT_ICONS.dev,'Développement — acheter (laine + blé + minerai)',"buyD()",{dis:!can||!aff(p,DC)||!G.deck.length,badge:G.deck.length,glow:true});
  r1+=`<div class="status" role="status">${shieldHTML(PC[G.cur],'',20)}<span>${hint}</span></div><div id="timer" aria-label="Durée du tour">00:00</div>`;
@@ -977,11 +994,12 @@ function draw(){
  if(G.banner&&G.banner.t!==UI.bannerT&&Date.now()-G.banner.t<4000){UI.bannerT=G.banner.t;const b=document.createElement('div');b.className='banner';b.setAttribute('role','status');b.innerHTML=`<b>${esc(G.banner.txt)}</b>${G.banner.pv?`<b class="pv">${esc(G.banner.pv)}</b>`:''}`;$('mn').appendChild(b);setTimeout(()=>b.remove(),4600);
   if(G.banner.pv&&G.banner.i>=0){const row=$('players').querySelectorAll('.pl')[G.banner.i];if(row){const r=row.getBoundingClientRect(),f=document.createElement('div');f.className='vpfloat';f.textContent=G.banner.pv;f.style.left=(r.left+r.width/2-20)+'px';f.style.top=(r.top-6)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),2500)}}}
  G.fresh=false;if(G.fx.length){const L=G.fx;G.fx=[];fly(L)}
- const bt=G.phase==='discard'?!!G.discardQueue?.[0]&&G.P[G.discardQueue[0].i].bot:G.P[G.cur].bot&&G.phase!=='end';
+ const bt=G.phase==='discard'?!!G.discardQueue?.[0]&&G.P[G.discardQueue[0].i].bot:G.phase==='raid'?!!G.raidQueue?.[0]&&G.P[G.raidQueue[0].i].bot:G.P[G.cur].bot&&G.phase!=='end';
  $('game').style.pointerEvents=bt?'none':'';if(bt&&!G.bt){G.bt=1;setTimeout(botStep,700)}
  if(UI.queue.length&&!UI.busy)setTimeout(runQueue,0);
 }
-function statusText({p,ph,me,actor,discarder}){
+function statusText({p,ph,me,actor,discarder,raider,canRaid}){
+ if(ph==='raid')return canRaid?'Choisis la ville pillée':esc(G.P[raider]?.name||'')+' choisit sa ville pillée…';
  if(UI.target)return 'Choisis sur le plateau';
  if(ph==='setup')return actor?(G.step==='settle'?(G.ck&&G.si>=G.n?'Pose ta ville':'Pose une colonie'):'Pose une route'):'Placement de '+esc(p.name);
  if(ph==='discard')return discarder===me?'Défausse '+G.discardQueue[0].remaining+' carte(s)':'Défausse en cours…';
@@ -994,13 +1012,14 @@ function statusText({p,ph,me,actor,discarder}){
  const MH={road:'Choisis une route',settle:'Choisis une colonie',city:'Choisis une colonie à agrandir',knight:'Place ton chevalier',wall:'Choisis une ville',move:G.sel?'Choisis la destination':'Choisis un chevalier',act:'Choisis un chevalier',pro:'Choisis un chevalier',chase:'Choisis un chevalier'};
  return G.mode&&MH[G.mode]?MH[G.mode]:'À ton tour';
 }
-function panelHTML({p,ph,m,me,viewer,actor,online,discarder}){
+function panelHTML({p,ph,m,me,viewer,actor,online,discarder,canRaid}){
  const box=(left,body,acts)=>`<div class="parch" data-net-free>${left}<div class="txt">${body}</div><div class="acts">${acts}</div></div>`;
  const x=(fn,label='Fermer')=>`<button type="button" class="sqb" onclick="${fn}" aria-label="${label}">${svgI('<path d="M6 6l12 12M18 6L6 18"/>','#F4E3BC',20)}</button>`;
  const ok=(fn,label,dis=false)=>`<button type="button" class="sqb gold" onclick="${fn}" aria-label="${label}" ${dis?'disabled':''}>${svgI('<path d="M5 12l5 5 9-10"/>','#F4E3BC',22)}</button>`;
  const famOf=c=>FAM[ckFamily(c)];
  if(UI.target){const c=UI.target.card,f=c&&CN[c]?famOf(c):null;return box(f?bigCardHTML(f.c,f.l,FACE[c]):'',`${f?`<span class="fam" style="color:${f.c}">${f.n.toUpperCase()}</span><h2>${esc(CN[c][0])}</h2>`:''}<p>${esc(UI.target.prompt)}</p>`,x('tgCancel()','Annuler'))}
  if(UI.panel?.kind==='choice'){const P=UI.panel;return box('',`<h2 style="font-size:16px">${esc(P.title)}</h2><div class="opts">${P.opts.map((o,i)=>`<button type="button" class="chip" onclick="choicePick(${i})">${o.k&&RC[o.k]?`<span class="sw" style="background:${RC[o.k]}"></span>`:''}${esc(o.label||'Option '+(i+1))}</button>`).join('')}</div>`,P.cancel?x('choicePick(-1)','Annuler'):'')}
+ if(ph==='raid'&&canRaid)return box(`<svg width="44" height="44" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#2E1C0C"/><path d="M7 25h26l-4 6H11z" fill="#F4E3BC"/><path d="M20 25V7" stroke="#F4E3BC" stroke-width="2"/><path d="M21 8l10 8-10 5z" fill="#9E2B25" stroke="#F4E3BC"/></svg>`,`<h2 style="color:#9E2B25">Les barbares pillent ta ville</h2><p>Clique sur la ville que tu sacrifies, entourée en rouge. Elle redevient une colonie ; si elle a un rempart, il est détruit.</p>`,'');
  if(ph==='discard'&&discarder===me&&!viewer.bot){const q=G.discardQueue[0];return box(`<span class="wax" style="position:static;width:40px;height:40px;font-size:18px">7</span>`,`<h2 style="color:#9E2B25">Défausser des cartes</h2><p>Un 7 est tombé : choisis encore <b>${q.remaining}</b> carte(s) dans ta besace.</p>`,'')}
  if(ph==='discard'&&discarder>=0&&discarder!==me)return '';
  if((G.yp||G.mp)&&actor&&!p.bot)return box(bigCardHTML('#6B4423','#EADBB5',DEVFACE[G.yp?'yp':'mo']),`<h2>${G.yp?'Invention':'Monopole'}</h2><p>${G.yp?'Choisis encore '+G.yp+' ressource(s).':'Choisis la ressource à réclamer.'}</p><div class="opts">${KEYS.slice(0,5).map(k=>`<button type="button" class="chip" onclick="${G.yp?'pickY':'pickM'}('${k}')"><span class="sw" style="background:${RC[k]}"></span>${RESN[k]}</button>`).join('')}</div>`,'')
@@ -1102,7 +1121,7 @@ function transitionPlacement(state,action){
 // Correctif V6: une route de placement change G.cur avant draw(); l'écriture ne doit pas être bloquée par canAct().
 // Le mode local continue d'utiliser exactement le moteur original.
 window.__net2d={active:false,slot:-1,remote:false,onDraw:null,onAction:null,writePending:false,lastSignature:null,baseActor:-1,replies:{},myReply:null,reply:null,
- actorOf(g){if(!g)return -1;const dq=Array.isArray(g.discardQueue)?g.discardQueue:Object.values(g.discardQueue||{});return g.phase==='discard'&&dq.length?dq[0].i:g.cur},
+ actorOf(g){if(!g)return -1;const dq=Array.isArray(g.discardQueue)?g.discardQueue:Object.values(g.discardQueue||{});const rq=Array.isArray(g.raidQueue)?g.raidQueue:Object.values(g.raidQueue||{});return g.phase==='discard'&&dq.length?dq[0].i:g.phase==='raid'&&rq.length?rq[0].i:g.cur},
  signature(){const snap=this.export();if(!snap)return null;
    delete snap.G.fx;delete snap.G.seen;delete snap.G.fresh;
    return JSON.stringify(snap);
@@ -1131,7 +1150,7 @@ window.__net2d={active:false,slot:-1,remote:false,onDraw:null,onAction:null,writ
  load(snapshot){if(!snapshot||!snapshot.G)return;this.remote=true;try{G=snapshot.G;
  // Firebase RTDB supprime les tableaux vides dans les objets JSON.
  // Restaurer les champs attendus par le moteur avant tout draw().
- for(const k of ['fx','log','deck','bag','seq','P','discardQueue'])if(!Array.isArray(G[k]))G[k]=G[k]&&typeof G[k]==='object'?Object.values(G[k]):[];
+ for(const k of ['fx','log','deck','bag','seq','P','discardQueue','raidQueue'])if(!Array.isArray(G[k]))G[k]=G[k]&&typeof G[k]==='object'?Object.values(G[k]):[];
  // Les objets vides sont omis par Realtime Database : les recréer explicitement.
  if(!G.met||typeof G.met!=='object'||Array.isArray(G.met))G.met={};
  const arr=x=>Array.isArray(x)?x:x&&typeof x==='object'?Object.values(x):[];
@@ -1156,7 +1175,7 @@ window.__net2d={active:false,slot:-1,remote:false,onDraw:null,onAction:null,writ
  E=new Map(Array.isArray(snapshot.E)?snapshot.E:Object.values(snapshot.E||{}));
  PT=Array.isArray(snapshot.PT)?snapshot.PT:Object.values(snapshot.PT||{});Object.assign(cfg,snapshot.cfg||{});KEYS=G.ck?['l','b','w','g','o','c','i','p']:['l','b','w','g','o'];for(const [,v] of V){for(const k of ['hs','adj','es'])v[k]=arr(v[k]);if(v.kn===undefined)v.kn=null}for(const h of H)h.ks=arr(h.ks);this.baseActor=this.actorOf(G);draw();this.lastSignature=this.signature()}finally{this.remote=false}},
  begin(names,options={}){this.remote=true;try{cfg.pl=names.map(name=>({name,bot:0}));cfg.ck=options.ck?1:0;cfg.vp=Number(options.vp)||(cfg.ck?13:10);cfg.lim=Number(options.lim)||7;cfg.bal=!!options.bal;cfg.fr=!!options.fr;cfg.map=options.map||'off';startGame()}finally{this.remote=false}return this.export()},
- canAct(){if(!this.active||!G)return true;const actor=G.phase==='discard'&&G.discardQueue?.length?G.discardQueue[0].i:G.cur;return actor===this.slot}
+ canAct(){if(!this.active||!G)return true;return this.actorOf(G)===this.slot}
 };
 // Tolérance supplémentaire aux tableaux vides omis par Firebase.
 const __netOriginalDraw=draw;
